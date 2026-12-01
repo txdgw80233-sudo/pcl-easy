@@ -350,7 +350,7 @@
         InstallDone = True
         InstalledFolder = Folder
         BtnInstall.Text = " 启动游戏"
-        LabStatus.Text = Message
+        LabStatus.Text = Message & vbCrLf & "也可以点最上面的「启动」标签页，在启动页点「启动游戏」。"
         Try
             EnsureChineseLanguage(Folder)
         Catch ex As Exception
@@ -376,6 +376,7 @@
             Sub()
                 Dim SuccessCount As Integer = 0
                 Dim FailNames As New List(Of String)
+                Dim FirstError As String = Nothing
                 For i = 0 To OptimizeSlugs.Length - 1
                     Dim Index As Integer = i
                     Dim ModName As String = OptimizeNames(Index)
@@ -386,6 +387,7 @@
                         SuccessCount += 1
                     Catch ex As Exception
                         Logger.Error(ex, "新手安装：下载优化 Mod 失败（" & ModName & "）")
+                        If FirstError Is Nothing Then FirstError = ex.Message.Split(ChrW(10))(0)
                         FailNames.Add(ModName)
                     End Try
                 Next
@@ -401,7 +403,8 @@
                             BtnOptimize.IsEnabled = True
                             BtnOptimize.Text = " 再试一次"
                             LabOptimizeStatus.Text = "装好了 " & SuccessCount & " 个；" & String.Join("、", FailNames) &
-                                " 没装成，多半是网络问题，可以再点一次重试，也可以先直接进游戏。"
+                                " 没装成。原因：" & If(FirstError, "未知") &
+                                "。多半是网络连不上 Modrinth（国内时好时坏），可以过一会儿再点一次，或先直接进游戏。"
                         End If
                     End Sub)
             End Sub)
@@ -512,15 +515,15 @@
         Dim FileName As String = Files(0)("filename").ToString
         '已经是这个版本就不用重复下载
         If Not ForceDownload AndAlso FileUtils.Exists(TargetDir & FileName) Then Return FileName
-        '网络偶尔抽风，最多试 3 次
-        For Attempt As Integer = 1 To 3
+        '网络偶尔抽风，最多试 2 次（避免反复重试让人以为卡住）
+        For Attempt As Integer = 1 To 2
             Try
                 If FileUtils.Exists(TargetDir & FileName) Then File.Delete(TargetDir & FileName)
                 NetDownloadByClient(FileUrl, TargetDir & FileName)
                 Exit For
             Catch ex As Exception
-                If Attempt = 3 Then Throw
-                Logger.Error(ex, "新手安装：下载 " & FileName & " 失败，准备重试（" & Attempt & "/3）")
+                If Attempt = 2 Then Throw
+                Logger.Error(ex, "新手安装：下载 " & FileName & " 失败，准备重试（" & Attempt & "/2）")
                 Thread.Sleep(1500)
             End Try
         Next

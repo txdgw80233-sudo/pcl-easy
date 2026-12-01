@@ -2,6 +2,9 @@
 
     Private ReadOnly MyConverter As MyMsgBoxConverter
     Private ReadOnly Uuid As Integer = GetUuid()
+    Private FullText As String = ""
+    Private ShortText As String = ""
+    Private ShowingDetail As Boolean = False
 
     Public Sub New(Converter As MyMsgBoxConverter)
         Try
@@ -13,6 +16,7 @@
             MyConverter = Converter
             LabTitle.Text = Converter.Title
             LabCaption.Text = Converter.Text
+            PrepareText(Converter.Text)
             Btn1.Text = Converter.Button1
             If Converter.IsWarn Then
                 Btn1.ColorType = MyButton.ColorState.Red
@@ -24,6 +28,7 @@
             Btn3.Visibility = If(Converter.Button3 = "", Visibility.Collapsed, Visibility.Visible)
             ShapeLine.StrokeThickness = GetWPFSize(1)
             AddHandler BtnCopy.Click, AddressOf BtnCopy_Click
+            AddHandler BtnDetails.Click, AddressOf BtnDetails_Click
 
         Catch ex As Exception
             Logger.Error(ex, "普通弹窗初始化失败", LogBehavior.Toast)
@@ -101,9 +106,64 @@
         End If
     End Sub
 
+    '把报错拆成「人话摘要 + 详细内容」，默认只显示摘要
+    Private Sub PrepareText(Text As String)
+        FullText = If(Text, "")
+        Dim Lines As String() = FullText.Replace(vbCrLf, vbLf).Split(ChrW(10))
+        Dim Cut As Integer = -1
+        For i = 0 To Lines.Length - 1
+            If Lines(i).Contains("详细错误信息") Then
+                Cut = i
+                Exit For
+            End If
+        Next
+        If Cut > 0 Then
+            ShortText = String.Join(vbCrLf, Lines.Take(Cut)).Trim()
+        Else
+            ShortText = FullText.Trim()
+        End If
+        If Cut > 0 AndAlso ShortText.Length > 0 Then
+            LabCaption.Text = ShortText & vbCrLf & vbCrLf &
+                "错误类型：" & GuessErrorKind(FullText) & "。" & vbCrLf &
+                "需要求助时，点「显示详细信息」再点「复制文字」，把内容发给别人就行。"
+            BtnDetails.Visibility = Visibility.Visible
+        Else
+            BtnDetails.Visibility = Visibility.Collapsed
+        End If
+    End Sub
+
+    Private Function GuessErrorKind(Text As String) As String
+        Dim T As String = If(Text, "")
+        If T.Contains("访问被拒绝") OrElse T.Contains("权限不足") OrElse T.Contains("UnauthorizedAccess") Then Return "没有权限（E-PERM）"
+        If T.Contains("HttpRequestException") OrElse T.Contains("连接") OrElse T.Contains("超时") OrElse T.Contains("timed out") OrElse T.Contains("Network") Then Return "网络连接失败（E-NET）"
+        If T.Contains("被另一个进程") OrElse T.Contains("占用") OrElse T.Contains("正在使用") Then Return "文件被其它程序占用（E-FILE）"
+        If T.Contains("找不到文件") OrElse T.Contains("FileNotFound") OrElse T.Contains("不存在") Then Return "文件不存在或已丢失（E-MISS）"
+        If T.Contains("OutOfMemory") OrElse T.Contains("内存不足") Then Return "内存不足（E-MEM）"
+        If T.Contains("未将对象引用") OrElse T.Contains("NullReference") Then Return "程序内部错误（E-NULL）"
+        If T.Contains("下载失败") OrElse T.Contains("获取版本列表") Then Return "下载失败（E-DL）"
+        Return "未知错误（E-OTHER）"
+    End Function
+
+    Private Sub BtnDetails_Click(sender As Object, e As MouseButtonEventArgs)
+        Try
+            ShowingDetail = Not ShowingDetail
+            If ShowingDetail Then
+                LabCaption.Text = FullText
+                BtnDetails.Text = "只看摘要"
+            Else
+                LabCaption.Text = ShortText & vbCrLf & vbCrLf &
+                    "错误类型：" & GuessErrorKind(FullText) & "。" & vbCrLf &
+                    "需要求助时，点「显示详细信息」再点「复制文字」，把内容发给别人就行。"
+                BtnDetails.Text = "显示详细信息"
+            End If
+        Catch ex As Exception
+            Logger.Error(ex, "切换报错详情失败")
+        End Try
+    End Sub
+
     Private Sub BtnCopy_Click(sender As Object, e As MouseButtonEventArgs)
         Try
-            Clipboard.SetText(LabCaption.Text)
+            Clipboard.SetText(If(FullText, LabCaption.Text))
             BtnCopy.Text = "已复制"
         Catch ex As Exception
             Logger.Error(ex, "复制弹窗文字失败", LogBehavior.Toast, "复制失败，可以手动选中文字后按 Ctrl+C。")
