@@ -29,7 +29,9 @@ bash build/build-pcl.sh Debug
 
 ## 已知限制
 
-- **微软正版登录**：需要自己的 Azure 应用 Client ID，且该 Client ID 须通过 Minecraft Services 的应用审核，否则登录会在最后一步返回 `403 Invalid app registration`。审核入口：<https://aka.ms/mce-reviewappid>。审核通过前请使用离线登录。
+- **微软正版登录**：已内置客户端 ID，且该应用已通过 Minecraft Services 审核（2026-12 实测 `login_with_xbox` 返回 200），点「正版」按提示在 <https://www.microsoft.com/link> 输入代码即可登录。
+  - 想换成自己申请的 Azure 应用时，设置环境变量 `PCL_MS_CLIENT_ID` 覆盖内置值即可；新应用仍需通过 <https://aka.ms/mce-reviewappid> 审核。
+  - 手机验证时可以关掉启动器里自动打开网页的行为，直接手动打开上面的网址。
 - **CurseForge**：需要自备 API Key（`PCL_CURSEFORGE_API_KEY`）。
 - **BMCLAPI 镜像**：部分网络环境下不可达，会自动回退到 Mojang 官方源。
 
