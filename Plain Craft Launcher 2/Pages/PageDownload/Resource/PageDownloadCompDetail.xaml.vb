@@ -1,4 +1,4 @@
-Imports System.Collections.ObjectModel
+﻿Imports System.Collections.ObjectModel
 
 Public Class PageDownloadResourceDetail
     Private ResourceItem As MyResourceItem = Nothing
@@ -271,9 +271,14 @@ GroupDone:
             Stack.Children.Add(New TextBlock With {.Text = "版本列表", .FontSize = 14, .HorizontalAlignment = HorizontalAlignment.Left, .Margin = New Thickness(6, 12, 0, 5)})
         End If
         '实例化每个元素
+        If TargetResourceType = ResourceTypes.Mod AndAlso Stack.Children.Count = 0 Then
+            Stack.Children.Add(New TextBlock With {.Text = "点条目 = 一键装进当前版本（连前置一起装，已装过的会跳过）；点右侧图标 = 另存为。", .FontSize = 12, .TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(6, 2, 6, 8), .Opacity = 0.65})
+        End If
         For Each Version In Versions
             If Not RestrictMcDownload AndAlso TargetResourceType = ResourceTypes.ModPack Then
                 Stack.Children.Add(Version.ToListItem(AddressOf Install_Click, AddressOf Save_Click, IsBadDisplay:=HasDuplicates))
+            ElseIf TargetResourceType = ResourceTypes.Mod Then
+                Stack.Children.Add(Version.ToListItem(AddressOf InstallMod_Click, AddressOf Save_Click, IsBadDisplay:=HasDuplicates))
             Else
                 Stack.Children.Add(Version.ToListItem(AddressOf Save_Click, IsBadDisplay:=HasDuplicates))
             End If
@@ -373,6 +378,17 @@ GroupDone:
             Logger.Error(ex, "下载资源整合包失败")
         End Try
     End Sub
+    'Mod：一键安装（含前置依赖）
+    Public Sub InstallMod_Click(sender As Object, e As MouseButtonEventArgs)
+        Try
+            Dim File As ResourceVersion = If(TypeOf sender Is MyListItem, sender, sender.Parent).Tag
+            EasyModInstall.InstallOneClick(Project, File)
+        Catch ex As Exception
+            Logger.Error(ex, "一键安装 Mod 失败")
+            Hint("一键安装出错了：" & ex.Message, HintType.Red)
+        End Try
+    End Sub
+
     '资源下载；整合包另存为
     Public Shared CachedFolder As New Dictionary(Of ResourceTypes, String) '仅在本次缓存的下载文件夹
     Public Sub Save_Click(sender As Object, e As EventArgs)
