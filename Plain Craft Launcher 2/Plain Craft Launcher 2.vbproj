@@ -723,6 +723,7 @@
     <Compile Include="Modules\EasyMemory.vb" />
     <Compile Include="Modules\EasyCmds.vb" />
     <Compile Include="Modules\EasyModInstall.vb" />
+    <Compile Include="Modules\EasyDiag.vb" />
     <Compile Include="Windows\CommandStudio.vb" />
     <Compile Include="Modules\EasyAi.vb" />
     <Compile Include="Modules\EasyAiRules.vb" />
