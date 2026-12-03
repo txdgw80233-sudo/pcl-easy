@@ -311,6 +311,8 @@ Public Class FormMain
                         Sub()
                             If Choice = 1 Then
                                 FrmMain.PageChange(FormMain.PageType.Download, FormMain.PageSubType.DownloadEasy)
+                        Thread.Sleep(600)
+                        RunInUi(Sub() Windows.EasyTour.StartTour())
                                 Hint("先选「玩原版」或「加模组」，再点下面的「开始安装」，剩下的它自己会做。")
                             Else
                                 FrmMain.PageChange(FormMain.PageType.Launch)

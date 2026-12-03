@@ -201,6 +201,10 @@
     End Sub
 
     '导出诊断包
+    Private Sub BtnToolboxTour_Click(sender As Object, e As MouseButtonEventArgs)
+        Windows.EasyTour.StartTour()
+    End Sub
+
     Private Sub BtnToolboxCmds_Click(sender As Object, e As MouseButtonEventArgs)
         Try
             Windows.CommandStudio.ToggleStudio()

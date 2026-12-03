@@ -282,6 +282,7 @@
     </Compile>
     <Compile Include="Windows\AiChat.vb" />
     <Compile Include="Windows\AiSettings.vb" />
+    <Compile Include="Windows\EasyTour.vb" />
     <Compile Include="Pages\PageDownload\PageEasyInstall.xaml.vb">
       <DependentUpon>PageEasyInstall.xaml</DependentUpon>
     </Compile>
