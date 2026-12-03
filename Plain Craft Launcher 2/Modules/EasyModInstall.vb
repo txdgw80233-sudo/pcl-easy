@@ -23,13 +23,29 @@ Public Module EasyModInstall
 
             Dim VanillaName As String = Inst.Version.VanillaName
             If File.GameVersions.Count > 0 AndAlso Not File.GameVersions.Any(Function(v) v = VanillaName) Then
-                Hint($"这个 Mod 没有 {VanillaName} 的版本，点条目右侧的「另存为」可以手动保存。", HintType.Blue)
-                Return
+                Dim Nearest As String = ""
+                For Each Candidate As String In File.GameVersions
+                    If Nearest = "" OrElse CompareVersion(Candidate, Nearest) > 0 Then Nearest = Candidate
+                Next
+                If MyMsgBox("「" & Project.TranslatedName & "」没有 " & VanillaName & " 的版本。" & vbCrLf & vbCrLf &
+                            "这个文件是给 " & Nearest & " 的（也可以选别的版本的文件）。" & vbCrLf &
+                            "装到 " & VanillaName & " 上可能崩，或者游戏根本不加载它。" & vbCrLf & vbCrLf &
+                            "仍然要装吗？", "版本对不上", "取消", "仍然安装", IsWarn:=True) <> 2 Then
+                    Return
+                End If
             End If
             Dim LoaderOk As Boolean = File.ModLoaders = ModLoaders.None OrElse File.ModLoaders.Flags.Intersect(Inst.Version.ModLoaders.Flags).Any
             If Not LoaderOk Then
                 Hint("这个 Mod 的加载器和当前版本对不上，比如 Fabric 的 Mod 放进了 Forge 整合包。", HintType.Blue)
                 Return
+            End If
+
+            Dim WarnText As String = CheckConflicts(Inst.PathIndie & "mods\", Project, File)
+            If WarnText <> "" Then
+                Logger.Info("[Mod安装] 发现可能冲突：" & WarnText.Replace(vbCrLf, " / "))
+                If MyMsgBox("装「" & Project.TranslatedName & "」之前，发现这些问题：" & vbCrLf & vbCrLf & WarnText & vbCrLf & "不处理的话，游戏可能会崩、或者两个 Mod 都失效。建议先到 Mod 文件夹里删掉旧的再装。" & vbCrLf & vbCrLf & "仍然要装吗？", "可能不兼容", "取消", "仍然安装", IsWarn:=True) <> 2 Then
+                    Return
+                End If
             End If
 
             Hint($"正在检查「{Project.TranslatedName}」的前置……")
@@ -210,6 +226,115 @@ Public Module EasyModInstall
             Logger.Error(ex, "显示前置缺失提示失败")
         End Try
     End Sub
+
+    ''' <summary>
+    ''' 下载前检查：已装 Mod 里有没有同名（不同版本）、或声明了与本 Mod 冲突的。
+    ''' 返回空字符串表示没发现问题。
+    ''' </summary>
+    Private Function CheckConflicts(ModsFolder As String, Project As ResourceProject, Target As ResourceVersion) As String
+        Dim Result As New Text.StringBuilder
+        If Project Is Nothing OrElse String.IsNullOrEmpty(Project.Slug) Then Return ""
+        Dim NewId As String = Project.Slug.ToLowerInvariant()
+        Dim HasOptifine As Boolean = False
+        If Not IO.Directory.Exists(ModsFolder) Then Return ""
+        For Each Jar As String In IO.Directory.GetFiles(ModsFolder, "*.jar")
+            Dim FileName As String = IO.Path.GetFileName(Jar)
+            Dim Id As String = ""
+            Dim Breaks As String = ""
+            Try
+                Using Zip = IO.Compression.ZipFile.OpenRead(Jar)
+                    Dim Entry = Zip.GetEntry("fabric.mod.json")
+                    If Entry IsNot Nothing Then
+                        Dim Json As JObject = JObject.Parse(New IO.StreamReader(Entry.Open).ReadToEnd())
+                        Id = If(Json.Value(Of String)("id"), "").ToLowerInvariant()
+                        Dim BreakObj = Json("breaks")
+                        If BreakObj IsNot Nothing AndAlso BreakObj(NewId) IsNot Nothing Then
+                            Dim Range As String = BreakObj(NewId).ToString()
+                            If Target Is Nothing OrElse String.IsNullOrEmpty(Target.Version) OrElse VersionSatisfies(Target.Version, Range) Then
+                                Breaks = Range
+                            End If
+                        End If
+                    Else
+                        Dim ForgeEntry = Zip.GetEntry("META-INF/mods.toml")
+                        If ForgeEntry IsNot Nothing Then
+                            Dim Txt As String = New IO.StreamReader(ForgeEntry.Open).ReadToEnd()
+                            Dim M = Text.RegularExpressions.Regex.Match(Txt, "modId\s*=\s*""([^""]+)""")
+                            If M.Success Then Id = M.Groups(1).Value.ToLowerInvariant()
+                        End If
+                    End If
+                End Using
+            Catch ex As Exception
+                Logger.Warn(ex, "读取 Mod 信息失败：" & FileName)
+            End Try
+            If Id = "" Then Id = FileName.ToLowerInvariant()
+            If FileName.ToLowerInvariant().Contains("optifine") Then HasOptifine = True
+            Dim SameAsTarget As Boolean = Target IsNot Nothing AndAlso Not String.IsNullOrEmpty(Target.FileName) AndAlso String.Equals(FileName, Target.FileName, StringComparison.OrdinalIgnoreCase)
+            If SameAsTarget Then Continue For
+            If Id = NewId OrElse FileName.ToLowerInvariant().StartsWith(NewId & "-") Then
+                Result.AppendLine("· 已经装了同款（" & FileName & "），再装一份不同版本可能让游戏起不来，建议先删旧的。")
+            ElseIf Breaks <> "" Then
+                Result.AppendLine("· 已装的「" & FileName & "」声明了和新 Mod 冲突（" & Id & " breaks " & NewId & " " & Breaks & "）。")
+            End If
+        Next
+        If HasOptifine AndAlso {"sodium", "iris", "embeddium", "rubidium", "oculus"}.Contains(NewId) Then
+            Result.AppendLine("· 已经装了 OptiFine；OptiFine 和 Sodium / Iris 这类优化、光影 Mod 不能一起用。")
+        End If
+        Return Result.ToString().TrimEnd()
+    End Function
+
+    Private Function VersionNumbers(Version As String) As Integer()
+        Dim Clean As String = Version
+        Dim Plus = Clean.IndexOf("+"c)
+        If Plus > 0 Then Clean = Clean.Substring(0, Plus)
+        Dim Dash = Clean.IndexOf("-"c)
+        If Dash > 0 Then Clean = Clean.Substring(0, Dash)
+        Dim Parts = Clean.Split("."c)
+        Dim List As New List(Of Integer)
+        For Each Part In Parts
+            Dim N As Integer = 0
+            If Integer.TryParse(Part.Trim(), N) Then List.Add(N) Else List.Add(0)
+        Next
+        Return List.ToArray()
+    End Function
+
+    Private Function CompareVersion(Left As String, Right As String) As Integer
+        Dim A = VersionNumbers(Left), B = VersionNumbers(Right)
+        Dim Length As Integer = Math.Max(A.Length, B.Length)
+        For I As Integer = 0 To Length - 1
+            Dim X As Integer = If(I < A.Length, A(I), 0)
+            Dim Y As Integer = If(I < B.Length, B(I), 0)
+            If X <> Y Then Return X.CompareTo(Y)
+        Next
+        Return 0
+    End Function
+
+    Private Function VersionSatisfies(Version As String, Constraint As String) As Boolean
+        Dim Text As String = Constraint.Trim()
+        If Text = "" OrElse Text = "*" Then Return True
+        Text = Text.Replace("[", " ").Replace("]", " ").Replace("(", " ").Replace(")", " ").Replace(",", " ")
+        For Each Piece As String In Text.Split(New Char() {" "c}, StringSplitOptions.RemoveEmptyEntries)
+            Dim Op As String = "="
+            Dim Value As String = Piece
+            For Each Candidate As String In {"<=", ">=", "<", ">", "=", "~", "^"}
+                If Piece.StartsWith(Candidate) Then
+                    Op = Candidate
+                    Value = Piece.Substring(Candidate.Length)
+                    Exit For
+                End If
+            Next
+            If Value.EndsWith(".x") OrElse Value.EndsWith(".*") Then Value = Value.Substring(0, Value.Length - 2)
+            Dim Cmp As Integer = CompareVersion(Version, Value)
+            Select Case Op
+                Case "<=" : If Cmp > 0 Then Return False
+                Case "<" : If Cmp >= 0 Then Return False
+                Case ">=" : If Cmp < 0 Then Return False
+                Case ">" : If Cmp <= 0 Then Return False
+                Case "~", "^" : If Cmp < 0 OrElse VersionNumbers(Version)(0) <> VersionNumbers(Value)(0) Then Return False
+                Case Else : If Cmp <> 0 Then Return False
+            End Select
+        Next
+        Return True
+    End Function
 
     Private Function LoadRecords(ModsFolder As String) As JObject
         Dim Path As String = ModsFolder & RecordFileName
