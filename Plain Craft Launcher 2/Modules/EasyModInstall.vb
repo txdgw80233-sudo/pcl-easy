@@ -41,13 +41,21 @@ Public Module EasyModInstall
                         Dim Records = LoadRecords(ModsFolder)
                         Dim Plan As New List(Of NetFile)
                         Dim Added As New List(Of KeyValuePair(Of String, String))
+                        Dim Missing As New List(Of String)
                         AddFile(Plan, Added, File, ModsFolder, Records, Project.Id)
-                        CollectDependencies(File, Project.Platform, ModsFolder, Records, Plan, Added, 0)
+                        CollectDependencies(File, Project.Platform, ModsFolder, Records, Plan, Added, Missing, 0)
                         If Plan.Count = 0 Then
-                            RunInUi(Sub() Hint("这个 Mod 和它的前置都已经装好了，不用再下。", HintType.Green))
+                            RunInUi(
+                                Sub()
+                                    If Missing.Count > 0 Then
+                                        ShowMissing(Missing, Project.TranslatedName)
+                                    Else
+                                        Hint("这个 Mod 和它的前置都已经装好了，不用再下。", HintType.Green)
+                                    End If
+                                End Sub)
                             Return
                         End If
-                        RunInUi(Sub() StartDownload(Plan, Added, ModsFolder, Records))
+                        RunInUi(Sub() StartDownload(Plan, Added, Missing, ModsFolder, Records, Project.TranslatedName))
                     Catch ex As Exception
                         Logger.Error(ex, "一键安装 Mod 失败")
                         RunInUi(Sub() Hint("检查前置时出错：" & ex.Message, HintType.Red))
@@ -63,7 +71,7 @@ Public Module EasyModInstall
     ''' </summary>
     Private Sub CollectDependencies(File As ResourceVersion, Platform As ResourcePlatforms, ModsFolder As String,
                                     Records As JObject, Plan As List(Of NetFile), Added As List(Of KeyValuePair(Of String, String)),
-                                    Depth As Integer)
+                                    Missing As List(Of String), Depth As Integer)
         If Depth >= MaxDepth OrElse File.Dependencies.Count = 0 Then Return
         For Each DepId In File.Dependencies
             If Records.ContainsKey(DepId) Then
@@ -71,28 +79,42 @@ Public Module EasyModInstall
                 Continue For
             End If
             Dim DepProject As ResourceProject = Nothing
+            Dim ProjectQueryFailed As Boolean = False
             Try
                 DepProject = ResourceProject.FromProjectId(DepId, Platform)
             Catch ex As Exception
                 Logger.Warn(ex, $"获取前置 {DepId} 的项目信息失败")
+                ProjectQueryFailed = True
             End Try
             If DepProject Is Nothing Then
                 Logger.Warn($"找不到前置项目 {DepId}，跳过")
+                If ProjectQueryFailed Then
+                    Missing.Add($"项目 {DepId}（网络查询失败，稍后重试）")
+                Else
+                    Missing.Add($"项目 {DepId}（查不到，可能已下架或在另一个平台）")
+                End If
                 Continue For
             End If
             Dim DepVersions As List(Of ResourceVersion) = Nothing
+            Dim VersionsQueryFailed As Boolean = False
             Try
                 DepVersions = ResourceVersion.FromProjectId(DepId, Platform, LoadDependencies:=False)
             Catch ex As Exception
                 Logger.Warn(ex, $"获取前置 {DepId} 的版本列表失败")
+                VersionsQueryFailed = True
             End Try
             Dim DepFile = PickVersion(DepVersions)
             If DepFile Is Nothing Then
                 Logger.Warn($"前置「{DepProject.TranslatedName}」没有适合当前游戏版本的版本，跳过")
+                If VersionsQueryFailed Then
+                    Missing.Add($"{DepProject.TranslatedName}（版本列表查询失败，稍后重试）")
+                Else
+                    Missing.Add($"{DepProject.TranslatedName}（没有 {McInstanceSelected.Version.VanillaName} 的版本）")
+                End If
                 Continue For
             End If
             AddFile(Plan, Added, DepFile, ModsFolder, Records, DepProject.Id)
-            CollectDependencies(DepFile, Platform, ModsFolder, Records, Plan, Added, Depth + 1)
+            CollectDependencies(DepFile, Platform, ModsFolder, Records, Plan, Added, Missing, Depth + 1)
         Next
     End Sub
 
@@ -142,7 +164,7 @@ Public Module EasyModInstall
     End Sub
 
     Private Sub StartDownload(Plan As List(Of NetFile), Added As List(Of KeyValuePair(Of String, String)),
-                              ModsFolder As String, Records As JObject)
+                              Missing As List(Of String), ModsFolder As String, Records As JObject, ProjectName As String)
         Dim Names = Added.Select(Function(k) k.Value).ToList()
         Dim DownloadTask As New LoaderDownload($"下载 Mod 与前置（{Plan.Count} 个文件）", Plan) With {.ProgressWeight = 10, .Block = True}
         Dim Loader As New LoaderCombo(Of String)(DownloadTask.Name, {DownloadTask})
@@ -159,6 +181,7 @@ Public Module EasyModInstall
                             Logger.Error(ex, "记录已安装 Mod 失败")
                         End Try
                         Hint($"装好了：{Names.Join("、")}。进游戏就能用。", HintType.Green)
+                        If Missing.Count > 0 Then ShowMissing(Missing, ProjectName)
                     Case LoadState.Failed
                         Hint("下载失败：" & MyLoader.Error.GetDisplay(False) & "，多半是网络连不上 Modrinth。", HintType.Red)
                 End Select
@@ -166,6 +189,26 @@ Public Module EasyModInstall
         Loader.Start()
         LoaderTaskbarAdd(Loader)
         FrmMain.PageChange(FormMain.PageType.TaskManager)
+    End Sub
+
+    ''' <summary>
+    ''' 列出没找到/没装成的前置。
+    ''' </summary>
+    Private Sub ShowMissing(Missing As List(Of String), ProjectName As String)
+        Try
+            Dim Lines As New List(Of String)
+            Lines.Add($"「{ProjectName}」有 {Missing.Count} 个前置没装上：")
+            Lines.Add("")
+            For Each Item In Missing
+                Lines.Add("· " & Item)
+            Next
+            Lines.Add("")
+            Lines.Add("可以到对应前置的 Mod 详情页手动装，或者换一个支持当前游戏版本的版本。")
+            Logger.Warn($"前置未装齐：{Missing.Join("；")}")
+            MyMsgBox(Lines.Join(vbCrLf), "前置没找到", "知道了")
+        Catch ex As Exception
+            Logger.Error(ex, "显示前置缺失提示失败")
+        End Try
     End Sub
 
     Private Function LoadRecords(ModsFolder As String) As JObject
