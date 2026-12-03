@@ -32,6 +32,7 @@
             AddHandler BtnDetails.Click, AddressOf BtnDetails_Click
             Dim NeedHelp As Boolean = Converter.IsWarn OrElse FullText.Contains("详细错误信息") OrElse FullText.Contains("失败") OrElse FullText.Contains("崩溃") OrElse FullText.Contains("无法") OrElse FullText.Contains("拒绝")
             BtnHelp.Visibility = If(NeedHelp, Visibility.Visible, Visibility.Collapsed)
+            If NeedHelp AndAlso Not Converter.Title.Contains("求助信息") Then EasyDiag.RememberError(Converter.Title, FullText)
 
         Catch ex As Exception
             Logger.Error(ex, "普通弹窗初始化失败", LogBehavior.Toast)

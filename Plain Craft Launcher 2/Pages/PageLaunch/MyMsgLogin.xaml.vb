@@ -61,9 +61,27 @@
     Public Sub Btn1_Click() Handles Btn1.Click
     End Sub
     Private Sub BtnHelp_Click(sender As Object, e As MouseButtonEventArgs)
+        '还没出现报错：先给一份登录教程；出现过报错：直接把报错信息发出去
+        If Not EasyDiag.HasLastError() Then
+            Dim Tutorial As String =
+                "登录正版一般是这样走的：" & vbCrLf & vbCrLf &
+                "1. 点「登录」后，弹窗里会显示一串 8 位代码（已经自动复制）。" & vbCrLf &
+                "2. 浏览器会自动打开 https://www.microsoft.com/link ；没打开的话，自己用手机或电脑浏览器打开这个网址。" & vbCrLf &
+                "3. 在网页里输入那串代码，点下一步，用你的微软账号登录并同意。" & vbCrLf &
+                "4. 回到启动器，它会自己完成登录；这期间弹窗不要关。" & vbCrLf & vbCrLf &
+                "常见问题：" & vbCrLf &
+                "· 网页打不开 / 一直转圈：多半是网络问题，开加速器或换网络再试。" & vbCrLf &
+                "· 提示代码错误或过期：关掉弹窗重新点「登录」，会生成新代码。" & vbCrLf &
+                "· 登录后提示没有游戏：这个微软账号没买过 Minecraft，需要先购买或换账号。" & vbCrLf & vbCrLf &
+                "如果中途真的报错了，再点「我要求助」，会把报错信息直接准备好。"
+            Dim Win As New Windows.HelpWindow("怎么登录正版", Tutorial) With {.Owner = FrmMain}
+            Win.ShowDialog()
+            Return
+        End If
         Dim Detail As String = LabCaption.Text
         If Not String.IsNullOrEmpty(UserCode) Then Detail &= vbCrLf & vbCrLf & "登录代码：" & UserCode & vbCrLf & "登录地址：" & Website
-        EasyDiag.RequestHelp("登录 Minecraft 失败", Detail, Sub() Finished(New OperationCanceledException))
+        Dim Full As String = Detail & vbCrLf & vbCrLf & "最近一次报错：" & vbCrLf & EasyDiag.LastErrorDetail
+        EasyDiag.RequestHelp(EasyDiag.LastErrorTitle, Full, Sub() Finished(New OperationCanceledException))
     End Sub
 
     Public Sub Btn3_Click() Handles Btn3.Click
