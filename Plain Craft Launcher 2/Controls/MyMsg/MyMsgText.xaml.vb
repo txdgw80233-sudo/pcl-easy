@@ -30,7 +30,8 @@
             AddHandler BtnCopy.Click, AddressOf BtnCopy_Click
             AddHandler BtnHelp.Click, AddressOf BtnHelp_Click
             AddHandler BtnDetails.Click, AddressOf BtnDetails_Click
-            BtnHelp.Visibility = If(Converter.IsWarn OrElse FullText.Contains("详细错误信息"), Visibility.Visible, Visibility.Collapsed)
+            Dim NeedHelp As Boolean = Converter.IsWarn OrElse FullText.Contains("详细错误信息") OrElse FullText.Contains("失败") OrElse FullText.Contains("崩溃") OrElse FullText.Contains("无法") OrElse FullText.Contains("拒绝")
+            BtnHelp.Visibility = If(NeedHelp, Visibility.Visible, Visibility.Collapsed)
 
         Catch ex As Exception
             Logger.Error(ex, "普通弹窗初始化失败", LogBehavior.Toast)
@@ -108,47 +109,14 @@
         End If
     End Sub
 
-    '一键求助：复制完整错误 + 打包诊断信息 + 提醒发出去
     Private Sub BtnHelp_Click(sender As Object, e As MouseButtonEventArgs)
-        Dim TempFile As String = IO.Path.Combine(IO.Path.GetTempPath(), "PCL报错信息_" & Now.ToString("yyyyMMdd_HHmmss") & ".txt")
-        Try
-            IO.File.WriteAllText(TempFile, LabTitle.Text & vbCrLf & vbCrLf & FullText, System.Text.Encoding.UTF8)
-        Catch ex As Exception
-            Logger.Warn(ex, "写入报错信息文件失败")
-        End Try
-        Dim Copied As Boolean = False
-        Try
-            Clipboard.SetText(LabTitle.Text & vbCrLf & vbCrLf & FullText)
-            Copied = True
-            BtnCopy.Text = "已复制"
-        Catch ex As Exception
-            Logger.Warn(ex, "复制弹窗文字失败")
-        End Try
-        Dim Package As String = ""
-        Dim PackageError As String = ""
-        Try
-            Dim Extra As New Dictionary(Of String, String)
-            If IO.File.Exists(TempFile) Then Extra("报错信息.txt") = TempFile
-            Package = EasyDiag.Export(Extra, "PCL求助包_")
-        Catch ex As Exception
-            PackageError = ex.Message
-            Logger.Warn(ex, "导出求助包失败")
-        End Try
-        Dim Msg As String = "接下来把下面两样发给帮你的人就行：" & vbCrLf & vbCrLf
-        Msg &= If(Copied, "1. 错误代码：已经复制到剪贴板，直接在聊天窗口粘贴。" & vbCrLf,
-                             "1. 错误代码：没能自动复制，可以点「复制文字」手动复制。" & vbCrLf)
-        If Package <> "" Then
-            Dim OnDesktop As Boolean = Package.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), StringComparison.OrdinalIgnoreCase)
-            Msg &= "2. 诊断包：" & Package & vbCrLf & If(OnDesktop, "   （已经在桌面上，里面是日志和这份报错）", "   （里面是日志和这份报错）")
-        Else
-            Msg &= "2. 诊断包：这次没能生成（" & PackageError & "）。" & vbCrLf & "   可以把这份报错文字直接发出去，或到「设置 → 其他 → 百宝箱 → 导出诊断包」手动导一次。"
-        End If
-        Msg &= vbCrLf & vbCrLf & "对方一般看这两样就能判断问题。"
-        '关掉当前报错弹窗，让提醒直接显示出来
-        MyConverter.IsExited = True
-        MyConverter.Result = 1
-        Close()
-        MyMsgBox(Msg, "求助信息已准备好", "知道了")
+        Dim Closer As Action =
+            Sub()
+                MyConverter.IsExited = True
+                MyConverter.Result = 1
+                Close()
+            End Sub
+        EasyDiag.RequestHelp(LabTitle.Text, FullText, Closer)
     End Sub
 
     '把报错拆成「人话摘要 + 详细内容」，默认只显示摘要

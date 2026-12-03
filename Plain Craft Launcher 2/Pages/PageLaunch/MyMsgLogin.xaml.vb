@@ -1,4 +1,4 @@
-Public Class MyMsgLogin
+﻿Public Class MyMsgLogin
     Private Data As JObject
     Private UserCode As String '需要用户在网页上输入的设备代码
     Private DeviceCode As String '用于轮询的设备代码
@@ -18,6 +18,7 @@ Public Class MyMsgLogin
             MyConverter = Converter
             ShapeLine.StrokeThickness = GetWPFSize(1)
             Data = Converter.Content
+            AddHandler BtnHelp.Click, AddressOf BtnHelp_Click
             Init()
         Catch ex As Exception
             Logger.Error(ex, "登录弹窗初始化失败", LogBehavior.Toast)
@@ -59,6 +60,12 @@ Public Class MyMsgLogin
     '实现回车和 Esc 的接口（#4857）
     Public Sub Btn1_Click() Handles Btn1.Click
     End Sub
+    Private Sub BtnHelp_Click(sender As Object, e As MouseButtonEventArgs)
+        Dim Detail As String = LabCaption.Text
+        If Not String.IsNullOrEmpty(UserCode) Then Detail &= vbCrLf & vbCrLf & "登录代码：" & UserCode & vbCrLf & "登录地址：" & Website
+        EasyDiag.RequestHelp("登录 Minecraft 失败", Detail, Sub() Finished(New OperationCanceledException))
+    End Sub
+
     Public Sub Btn3_Click() Handles Btn3.Click
         Finished(New OperationCanceledException)
     End Sub
