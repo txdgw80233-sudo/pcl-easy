@@ -1,4 +1,4 @@
-Public Class PageDownloadInstall
+﻿Public Class PageDownloadInstall
 
     Public Sub ControlInit()
         DisabledPageAnimControls.Add(BtnStart)
@@ -45,6 +45,7 @@ Public Class PageDownloadInstall
 
     '页面切换动画
     Public IsInSelectPage As Boolean = False
+    Private IsInstalling As Boolean = False
 
     ''' <summary>
     ''' 选择页面 UI 初始化。
@@ -1173,9 +1174,30 @@ Public Class PageDownloadInstall
                 Return
             End If
         End If
+        If IsInstalling Then Return
         If Not McInstallStart(Request) Then Return
-        '返回，这样在再次进入安装页面时这个版本就会显示文件夹已重复
-        ExitSelectPage()
+        IsInstalling = True
+        BtnStart.Show = False
+        LabInstallDetail.Visibility = Visibility.Visible
+        LabInstallDetail.Text = "正在准备下载……"
+        EasyProgress.ProgressCallback =
+            Sub(Msg As String)
+                RunInUi(
+                    Sub()
+                        If Msg = "" Then
+                            LabInstallDetail.Text = "安装进行中，进度可以在下面看到。"
+                        Else
+                            LabInstallDetail.Text = Msg
+                        End If
+                    End Sub)
+            End Sub
+        EasyProgress.WatchTaskbar(
+            Sub()
+                IsInstalling = False
+                BtnStart.Show = True
+                LabInstallDetail.Text = "安装完成！点左上角返回，就能在列表里看到这个版本了。"
+                Hint("已安装完成，返回列表即可启动。", HintType.Green)
+            End Sub)
     End Sub
 
 #End Region

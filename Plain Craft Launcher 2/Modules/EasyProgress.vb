@@ -19,8 +19,11 @@ Public Module EasyProgress
     Public Sub WatchTaskbar(Optional OnDone As Action = Nothing)
         RunInNewThread(
             Sub()
+                '开始安装后任务可能延迟一两秒才出现在任务栏里，先等它出现，避免误判「已完成」
                 Dim IdleCount As Integer = 0
-                Do While IdleCount < 3
+                Dim SawBusy As Boolean = False
+                Dim StartedAt As Date = Now
+                Do While True
                     Dim Task = Nothing
                     For Each Item In LoaderTaskbar
                         If Item.State = LoadState.Loading OrElse Item.State = LoadState.Waiting Then
@@ -29,9 +32,16 @@ Public Module EasyProgress
                         End If
                     Next
                     If Task Is Nothing Then
-                        IdleCount += 1
+                        If SawBusy Then
+                            IdleCount += 1
+                            If IdleCount >= 3 Then Exit Do
+                        ElseIf (Now - StartedAt).TotalSeconds >= 6 Then
+                            IdleCount += 1
+                            If IdleCount >= 3 Then Exit Do
+                        End If
                     Else
                         IdleCount = 0
+                        SawBusy = True
                         Report(DescribeLoader(Task))
                     End If
                     Thread.Sleep(600)
