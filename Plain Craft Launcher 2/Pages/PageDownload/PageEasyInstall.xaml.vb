@@ -314,9 +314,24 @@
             .ForgeEntry = ForgeEntity
         }
         IsBusy = True
+        EasyProgress.ProgressCallback = Sub(Text As String)
+                                         If Text = "" Then
+                                             LabStatus.Text = "安装还在进行，可以在「更多 → 下载列表」里看整体进度。"
+                                         Else
+                                             LabStatus.Text = Text
+                                         End If
+                                     End Sub
         Try
             If McInstallStart(Request) Then
-                MarkInstalled(Folder, "安装完成！点上面的按钮就能进游戏了。")
+                LabStatus.Text = "正在安装，请稍等……"
+                EasyProgress.WatchTaskbar(
+                    Sub()
+                        If IO.File.Exists(Folder & InstanceName & ".json") Then
+                            MarkInstalled(Folder, "安装完成！点上面的按钮就能进游戏了。")
+                        Else
+                            LabStatus.Text = "安装没有完成，可以再点一次「开始安装」重试。"
+                        End If
+                    End Sub)
             Else
                 LabStatus.Text = "安装没能开始，请稍后再试。"
             End If
