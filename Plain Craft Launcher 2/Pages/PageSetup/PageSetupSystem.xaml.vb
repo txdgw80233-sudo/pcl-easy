@@ -254,8 +254,21 @@
             Dim Target As String = IO.Path.Combine(GetExportFolder(), $"PCL诊断包_{Now:yyyyMMdd_HHmmss}.zip")
             ToolboxStatus("正在打包 " & Files.Count & " 个文件……")
             FileUtils.CreateZipFromFiles(Target, Files)
-            Hint("诊断包已导出：" & Target & "，遇到问题可以把它发给我。", HintType.Green)
             ToolboxStatus("导出完成：" & Target)
+            Dim OnDesktop As Boolean = Target.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), StringComparison.OrdinalIgnoreCase)
+            Dim Msg As String
+            If OnDesktop Then
+                Msg = "诊断包已经放到桌面：" & vbCrLf & IO.Path.GetFileName(Target) & vbCrLf & vbCrLf & "遇到问题把这个文件发给帮你的人就行。"
+            Else
+                Msg = "桌面写不进去，诊断包已经放到这里：" & vbCrLf & Target & vbCrLf & vbCrLf & "遇到问题把这个文件发给帮你的人就行。"
+            End If
+            If MyMsgBox(Msg, "导出完成", "打开文件夹", "知道了") = 1 Then
+                Try
+                    Process.Start("explorer.exe", "/select,""" & Target & """")
+                Catch ex As Exception
+                    Logger.Warn(ex, "打开诊断包文件夹失败")
+                End Try
+            End If
         Catch ex As Exception
             Hint("导出诊断包失败：" & ex.Message, HintType.Red)
         End Try
