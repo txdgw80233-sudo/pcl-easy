@@ -30,7 +30,9 @@
             AddHandler BtnCopy.Click, AddressOf BtnCopy_Click
             AddHandler BtnHelp.Click, AddressOf BtnHelp_Click
             AddHandler BtnDetails.Click, AddressOf BtnDetails_Click
-            Dim NeedHelp As Boolean = Converter.IsWarn OrElse FullText.Contains("详细错误信息") OrElse FullText.Contains("失败") OrElse FullText.Contains("崩溃") OrElse FullText.Contains("无法") OrElse FullText.Contains("拒绝")
+            Dim Title As String = If(Converter.Title, "")
+            Dim NeedHelp As Boolean = Converter.IsWarn OrElse FullText.Contains("详细错误信息") OrElse
+                Title.Contains("失败") OrElse Title.Contains("错误") OrElse Title.Contains("异常") OrElse Title.Contains("崩溃")
             BtnHelp.Visibility = If(NeedHelp, Visibility.Visible, Visibility.Collapsed)
             If NeedHelp AndAlso Not Converter.Title.Contains("求助信息") Then EasyDiag.RememberError(Converter.Title, FullText)
 

@@ -170,8 +170,16 @@
             Dim Target As String = IO.Path.Combine(GetExportFolder(), $"MC存档备份_{Now:yyyyMMdd_HHmmss}.zip")
             ToolboxStatus("正在备份 " & Files.Count & " 个文件……")
             FileUtils.CreateZipFromFiles(Target, Files)
-            Hint("存档已备份：" & Target, HintType.Green)
             ToolboxStatus("备份完成：" & Target)
+            Dim OnDesktop As Boolean = Target.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), StringComparison.OrdinalIgnoreCase)
+            Dim Msg As String
+            If OnDesktop Then
+                Msg = "存档已经备份到桌面：" & vbCrLf & IO.Path.GetFileName(Target)
+            Else
+                Msg = "桌面写不进去，存档已经备份到这里：" & vbCrLf & Target
+            End If
+            Msg &= vbCrLf & vbCrLf & "需要恢复时，把压缩包里的 saves 文件夹复制回游戏目录就行。"
+            ShowDoneWithFolder("存档备份完成", Msg, Target)
         Catch ex As Exception
             Hint("备份存档失败：" & ex.Message, HintType.Red)
         End Try
@@ -194,7 +202,7 @@
                 Next
             Next
             ToolboxStatus($"已清理 {Count} 个日志文件。")
-            Hint($"清理完成，共删除了 {Count} 个文件。", HintType.Green)
+            ShowDoneWithFolder("清理完成", $"共删除了 {Count} 个日志文件，存档和 Mod 都没动。", McFolderSelected, False)
         Catch ex As Exception
             Hint("清理日志失败：" & ex.Message, HintType.Red)
         End Try
@@ -262,16 +270,25 @@
             Else
                 Msg = "桌面写不进去，诊断包已经放到这里：" & vbCrLf & Target & vbCrLf & vbCrLf & "遇到问题把这个文件发给帮你的人就行。"
             End If
-            If MyMsgBox(Msg, "导出完成", "打开文件夹", "知道了") = 1 Then
-                Try
-                    Process.Start("explorer.exe", "/select,""" & Target & """")
-                Catch ex As Exception
-                    Logger.Warn(ex, "打开诊断包文件夹失败")
-                End Try
-            End If
+            ShowDoneWithFolder("导出完成", Msg, Target)
         Catch ex As Exception
             Hint("导出诊断包失败：" & ex.Message, HintType.Red)
         End Try
+    End Sub
+
+    Private Sub ShowDoneWithFolder(Title As String, Msg As String, TargetPath As String, Optional SelectFile As Boolean = True)
+        If MyMsgBox(Msg, Title, "打开文件夹", "知道了") = 1 Then
+            Try
+                If SelectFile AndAlso IO.File.Exists(TargetPath) Then
+                    Process.Start("explorer.exe", "/select,""" & TargetPath & """")
+                Else
+                    Process.Start("explorer.exe", """" & TargetPath & """")
+                End If
+            Catch ex As Exception
+                Logger.Warn(ex, "打开文件夹失败")
+                Hint("打不开文件夹，可以手动到这里找：" & TargetPath, HintType.Blue)
+            End Try
+        End If
     End Sub
 
     Private Sub CollectFiles(Folder As String, Prefix As String, Files As Dictionary(Of String, String))
