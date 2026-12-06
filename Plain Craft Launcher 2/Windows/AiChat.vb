@@ -29,8 +29,10 @@ Namespace Windows
         Private ReadOnly Messages As New JArray
         Private LastProgressTick As Long = 0
         Private UiReady As Boolean = False
+        Private ReadOnly SeedQuestion As String
 
-        Public Sub New()
+        Public Sub New(Optional SeedQuestion As String = Nothing)
+            Me.SeedQuestion = If(SeedQuestion, "")
             Title = "AI 答疑（本地小模型）"
             Width = 720
             Height = 640
@@ -186,6 +188,11 @@ Namespace Windows
                       "其它问题由本地小模型回答，完全在你电脑上跑，不联网。" & vbCrLf &
                       "可以问我：怎么装游戏、报错是什么意思、这个按钮干什么的、推荐装什么模组或光影。", False)
             Await RefreshStateAsync()
+            If SeedQuestion <> "" Then
+                TxtInput.Text = SeedQuestion
+                Await Task.Delay(250)
+                SendCurrent()
+            End If
         End Sub
 
         Private Async Function RefreshStateAsync() As Task
@@ -255,6 +262,10 @@ Namespace Windows
         End Sub
 
         Private Async Sub BtnSend_Click(sender As Object, e As RoutedEventArgs)
+            SendCurrent()
+        End Sub
+
+        Private Async Sub SendCurrent()
             If Busy Then Exit Sub
             Dim Question = TxtInput.Text.Trim()
             If Question = "" Then Exit Sub

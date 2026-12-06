@@ -29,6 +29,7 @@
                      BorderThickness="0" FocusVisualStyle="{x:Null}" VerticalScrollBarVisibility="Auto"
                      HorizontalScrollBarVisibility="Disabled" />
             <StackPanel Grid.Row="4" Name="PanBtn" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="150,0,8,0" Orientation="Horizontal">
+                <my:MyButton ColorType="Normal" x:Name="BtnAi" Text="问 AI" Margin="12,0,0,0" TextPadding="7" Padding="5,0" />
                 <my:MyButton ColorType="Highlight" x:Name="BtnHelp" Text="我要求助" Margin="12,0,0,0" TextPadding="7" Padding="5,0" />
                 <my:MyButton ColorType="Normal" x:Name="BtnCopy" Text="复制文字" Margin="12,0,0,0" TextPadding="7" Padding="5,0" />
                 <my:MyButton ColorType="Normal" x:Name="BtnDetails" Text="显示详细信息" Margin="12,0,0,0" TextPadding="7" Padding="5,0" Visibility="Collapsed" />

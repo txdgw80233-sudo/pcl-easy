@@ -29,11 +29,13 @@
             ShapeLine.StrokeThickness = GetWPFSize(1)
             AddHandler BtnCopy.Click, AddressOf BtnCopy_Click
             AddHandler BtnHelp.Click, AddressOf BtnHelp_Click
+            AddHandler BtnAi.Click, AddressOf BtnAi_Click
             AddHandler BtnDetails.Click, AddressOf BtnDetails_Click
             Dim Title As String = If(Converter.Title, "")
             Dim NeedHelp As Boolean = Converter.IsWarn OrElse FullText.Contains("详细错误信息") OrElse
                 Title.Contains("失败") OrElse Title.Contains("错误") OrElse Title.Contains("异常") OrElse Title.Contains("崩溃")
             BtnHelp.Visibility = If(NeedHelp, Visibility.Visible, Visibility.Collapsed)
+            BtnAi.Visibility = If(NeedHelp, Visibility.Visible, Visibility.Collapsed)
             If NeedHelp AndAlso Not Converter.Title.Contains("求助信息") Then EasyDiag.RememberError(Converter.Title, FullText)
 
         Catch ex As Exception
@@ -110,6 +112,17 @@
             MyConverter.Result = 3
             Close()
         End If
+    End Sub
+
+    Private Sub BtnAi_Click(sender As Object, e As MouseButtonEventArgs)
+        Try
+            Dim Question As String = LabTitle.Text & vbCrLf & vbCrLf & FullText
+            Dim Window As New Windows.AiChat(Question)
+            Window.Owner = FrmMain
+            Window.Show()
+        Catch ex As Exception
+            Logger.Error(ex, "打开 AI 答疑失败", LogBehavior.Toast, "打不开 AI 答疑，可以点「我要求助」把报错发给别人。")
+        End Try
     End Sub
 
     Private Sub BtnHelp_Click(sender As Object, e As MouseButtonEventArgs)
