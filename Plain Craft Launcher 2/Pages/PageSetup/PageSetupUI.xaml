@@ -64,6 +64,27 @@
                             <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="主题色" Margin="0,0,20,0" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" x:Name="PanThemeSwatches" VerticalAlignment="Center" />
                         </Grid>
+                        <Grid x:Name="PanDarkMode" Height="Auto" Margin="0,0,0,7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Name1" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="深色模式" Margin="0,0,20,0" />
+                            <local:MyCheckBox Grid.Column="1" x:Name="CheckDarkMode" Text="深色模式（晚上用，整套界面变暗，不刺眼）" Height="22" Margin="-1,0,0,0" />
+                        </Grid>
+                        <Grid x:Name="PanCustomColor" Height="Auto" Margin="0,0,0,7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="Name1" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="自定义颜色" Margin="0,0,20,0" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="色相" VerticalAlignment="Center" Opacity="0.8" />
+                                <local:MySlider x:Name="SliderThemeHue" MaxValue="359" Width="150" Margin="8,0,0,0" Value="210" />
+                                <TextBlock Text="鲜艳度" VerticalAlignment="Center" Opacity="0.8" Margin="18,0,0,0" />
+                                <local:MySlider x:Name="SliderThemeSat" MaxValue="100" Width="120" Margin="8,0,0,0" Value="85" />
+                            </StackPanel>
+                        </Grid>
                         <local:MyCheckBox local:SettingService.Key="UiLauncherLogo" Text="打开启动器时显示 PCL 图标" Margin="-1,0,0,1" Height="22" />
                     </StackPanel>
                     <Border Background="#DDDDDDDD" Margin="-8,23,-5,28" CornerRadius="4" Name="PanLauncherHide" Visibility="Collapsed">

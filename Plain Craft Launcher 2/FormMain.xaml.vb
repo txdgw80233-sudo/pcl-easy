@@ -396,6 +396,8 @@ Public Class FormMain
     Private Sub FormMain_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
         ApplicationStartTick = GetTimeMs()
         Handle = New WindowInteropHelper(Me).Handle
+        '窗口就绪后应用一次界面风格/主题色/深色模式（构造阶段界面还没加载，Apply 会直接返回）
+        EasySkin.Apply()
         '指令工坊的全局热键
         EasyCmds.RegisterStudioHotkey(Me)
         EasyAiKb.EnsureKbFile() '确保答疑资料库存在，方便用户自己改

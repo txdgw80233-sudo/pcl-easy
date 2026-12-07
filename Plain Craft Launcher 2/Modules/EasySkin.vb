@@ -1,4 +1,4 @@
-﻿Imports System.Runtime.InteropServices
+Imports System.Runtime.InteropServices
 Imports System.Windows.Interop
 Imports System.Windows.Media
 Imports System.Windows.Threading
@@ -19,6 +19,41 @@ Public Module EasySkin
     Public CardAlpha As Byte = 245
     Public CardColor As Color = Colors.White
     Public BtnRadius As Double = 3
+
+    '深色模式
+    Public DarkNow As Boolean = False
+
+    ''' <summary>
+    ''' 切换深色模式。
+    ''' </summary>
+    Public Sub OnDarkChanged()
+        Try
+            DarkNow = Settings.Get(Of Boolean)("EasyDarkMode")
+        Catch
+        End Try
+        Apply(StyleNow)
+    End Sub
+
+    ''' <summary>
+    ''' 主题颜色刷新完成后重新叠加深色（ThemeRefresh 会重建画笔，必须再压一次）。
+    ''' </summary>
+    Public Sub OnThemeRefreshDone()
+        RunInUi(
+        Sub()
+            Try
+                Logger.Info("ApplySurface 守卫：Frm=" & (FrmMain Is Nothing).ToString() & " PanForm=" & (FrmMain IsNot Nothing AndAlso FrmMain.PanForm Is Nothing).ToString() & " Loaded=" & (FrmMain IsNot Nothing AndAlso FrmMain.IsLoaded).ToString())
+            If FrmMain Is Nothing OrElse FrmMain.PanForm Is Nothing Then Return
+                If DarkNow Then ApplyDark() Else RestoreLightBrushes()
+            Catch ex As Exception
+                Logger.Warn("深色模式应用失败：" & ex.Message)
+            End Try
+        End Sub)
+    End Sub
+
+    Public Sub SetDarkMode(Enable As Boolean)
+        Settings.Set("EasyDarkMode", Enable)
+        Apply(StyleNow)
+    End Sub
 
     ''' <summary>
     ''' 设置主题色（Hue/Sat）。传 -1 表示恢复该界面风格的默认配色。
@@ -77,6 +112,12 @@ Public Module EasySkin
             If SatOver >= 0 Then ColorSat = SatOver
         Catch
         End Try
+        Try
+            DarkNow = Settings.Get(Of Boolean)("EasyDarkMode")
+        Catch
+            DarkNow = False
+        End Try
+        Logger.Info("EasySkin 应用：Style=" & Style & " Dark=" & DarkNow.ToString() & " Hue=" & ColorHue & " Sat=" & ColorSat)
         ThemeNow = -1 '强制重新计算颜色
         ThemeRefresh(Style)
         RunInUi(AddressOf ApplySurface)
@@ -86,8 +127,9 @@ Public Module EasySkin
     ''' 覆盖窗口与控件的表面样式（在 ThemeRefresh 之后执行）。
     ''' </summary>
     Private Sub ApplySurface()
+        Logger.Info("EasySkin ApplySurface 进入")
         Try
-            If FrmMain Is Nothing OrElse Not FrmMain.IsLoaded Then Return
+            If FrmMain Is Nothing OrElse FrmMain.PanForm Is Nothing Then Return
             Dim R = Application.Current.Resources
             Select Case StyleNow
                 Case StyleWindows
@@ -109,10 +151,124 @@ Public Module EasySkin
                     R("EasyBtnRadius") = New CornerRadius(BtnRadius)
                     SetBackdrop(FrmMain, 0)
             End Select
+            If DarkNow Then
+                ApplyDark()
+            Else
+                ApplyLightSurface()
+            End If
             RefreshCards(FrmMain)
         Catch ex As Exception
             Logger.Warn(ex, "应用界面风格失败")
         End Try
+    End Sub
+
+    ''' <summary>
+    ''' 浅色模式：把主色/背景重新写回，避免从深色切回来时残留深色笔刷或透明背景。
+    ''' </summary>
+    Private Sub ApplyLightSurface()
+        Tint("ColorBrush1", CType(Color1, Color))
+        Tint("ColorBrush2", CType(Color2, Color))
+        Tint("ColorBrush3", CType(Color3, Color))
+        Tint("ColorBrush4", CType(Color4, Color))
+        Tint("ColorBrush5", CType(Color5, Color))
+        Tint("ColorBrush6", CType(Color6, Color))
+        Tint("ColorBrush7", CType(Color7, Color))
+        Tint("ColorBrush8", CType(Color8, Color))
+        Tint("ColorBrushBg0", CType(ColorBg0, Color))
+        Tint("ColorBrushBg1", CType(ColorBg1, Color))
+        Application.Current.Resources("ColorObject1") = CType(Color1, Color)
+        RestoreLightBrushes()
+        '主页面背景（与 ThemeRefreshMain 的彩色渐变保持一致）
+        Try
+            Dim B As New System.Windows.Media.LinearGradientBrush With {.EndPoint = New Point(0.1, 1), .StartPoint = New Point(0.9, 0)}
+            B.GradientStops.Add(New GradientStop With {.Offset = -0.1, .Color = New MyColor().FromHSL2(ColorHue - 15, ColorSat * 0.8, 91)})
+            B.GradientStops.Add(New GradientStop With {.Offset = 0.4, .Color = New MyColor().FromHSL2(ColorHue, ColorSat * 0.8, 91)})
+            B.GradientStops.Add(New GradientStop With {.Offset = 1.1, .Color = New MyColor().FromHSL2(ColorHue + 15, ColorSat * 0.8, 91)})
+            FrmMain.PanForm.Background = B
+        Catch ex As Exception
+            Logger.Warn("恢复浅色背景失败：" & ex.Message)
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' 深色模式：把浅色系资源整体换成深色系，文字反过来。
+    ''' </summary>
+    ''' <summary>
+    ''' 深色模式下改现有画笔的颜色，而不是换新画笔：
+    ''' 已经创建出来的控件缓存的是画笔引用，只有改颜色它们才会跟着变。
+    ''' </summary>
+    Private Sub Tint(key As String, c As Color)
+        Dim B = TryCast(Application.Current.Resources(key), SolidColorBrush)
+        If B IsNot Nothing AndAlso Not B.IsFrozen Then
+            B.Color = c
+        Else
+            Application.Current.Resources(key) = New SolidColorBrush(c)
+        End If
+    End Sub
+
+    Private Sub ApplyDark()
+        Logger.Info("ApplyDark start")
+        Tint("ColorBrush1", Color.FromRgb(&HE8, &HE8, &HEB))
+        Application.Current.Resources("ColorObject1") = Color.FromRgb(&HE8, &HE8, &HEB)
+        Tint("ColorBrush2", CType(Color4, Color))
+        Tint("ColorBrush3", CType(Color4, Color))
+        Tint("ColorBrush4", CType(Color5, Color))
+        Tint("ColorBrush5", Color.FromRgb(&H3A, &H3A, &H41))
+        Tint("ColorBrush6", Color.FromRgb(&H30, &H30, &H36))
+        Tint("ColorBrush7", Color.FromRgb(&H28, &H28, &H2E))
+        Tint("ColorBrush8", Color.FromRgb(&H22, &H22, &H27))
+        Tint("ColorBrushBg0", Color.FromRgb(&H3C, &H3C, &H44))
+        Tint("ColorBrushBg1", Color.FromArgb(&H90, &H22, &H22, &H27))
+        Tint("ColorBrushGray1", Color.FromRgb(&HE6, &HE6, &HE9))
+        Tint("ColorBrushGray2", Color.FromRgb(&HB4, &HB4, &HBB))
+        Tint("ColorBrushGray3", Color.FromRgb(&H99, &H99, &HA1))
+        Tint("ColorBrushGray4", Color.FromRgb(&H80, &H80, &H88))
+        Tint("ColorBrushGray5", Color.FromRgb(&H55, &H55, &H5C))
+        Tint("ColorBrushGray6", Color.FromRgb(&H3C, &H3C, &H42))
+        Tint("ColorBrushGray7", Color.FromRgb(&H32, &H32, &H38))
+        Tint("ColorBrushGray8", Color.FromRgb(&H2B, &H2B, &H31))
+        Tint("ColorBrushHalfWhite", Color.FromArgb(&H1A, 255, 255, 255))
+        Tint("ColorBrushSemiWhite", Color.FromArgb(&H30, 255, 255, 255))
+        Tint("ColorBrushBackgroundTransparentSidebar", Color.FromArgb(&H14, 255, 255, 255))
+        Tint("ColorBrushDialog", Color.FromRgb(&H26, &H26, &H2C))
+        Logger.Info("ApplyDark pan")
+        Try
+            FrmMain.PanForm.Background = New SolidColorBrush(Color.FromRgb(&H1B, &H1B, &H1F))
+            '主页面背景可能被 ThemeRefreshMain 的延迟绘制覆盖，再压一次（低优先级，保证最后执行）
+            FrmMain.Dispatcher.BeginInvoke(New Action(Sub()
+                If DarkNow AndAlso FrmMain IsNot Nothing AndAlso FrmMain.PanForm IsNot Nothing Then
+                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromRgb(&H1B, &H1B, &H1F))
+                End If
+            End Sub), System.Windows.Threading.DispatcherPriority.Background)
+        Catch ex As Exception
+            Logger.Warn("ApplyDark pan 失败：" & ex.Message)
+        End Try
+        CardColor = Color.FromRgb(&H2B, &H2B, &H31) : CardAlpha = 255
+        Logger.Info("ApplyDark done")
+    End Sub
+
+    ''' <summary>
+    ''' 退出深色模式：把灰阶与半透明色改回浅色主题的色值。
+    ''' </summary>
+    Private Sub RestoreLightBrushes()
+        Tint("ColorBrushBackgroundTransparentSidebar", Color.FromArgb(&HF1, 255, 255, 255))
+        Tint("ColorBrushDialog", Color.FromRgb(&HFB, &HFB, &HFB))
+        Tint("ColorBrushGray1", Color.FromRgb(&H40, &H40, &H40))
+        Tint("ColorBrushGray2", Color.FromRgb(&H73, &H73, &H73))
+        Tint("ColorBrushGray3", Color.FromRgb(&H8C, &H8C, &H8C))
+        Tint("ColorBrushGray4", Color.FromRgb(&HA6, &HA6, &HA6))
+        Tint("ColorBrushGray5", Color.FromRgb(&HCC, &HCC, &HCC))
+        Tint("ColorBrushGray6", Color.FromRgb(&HEB, &HEB, &HEB))
+        Tint("ColorBrushGray7", Color.FromRgb(&HF0, &HF0, &HF0))
+        Tint("ColorBrushGray8", Color.FromRgb(&HF5, &HF5, &HF5))
+        Tint("ColorBrushHalfWhite", Color.FromArgb(&H55, 255, 255, 255))
+        Tint("ColorBrushSemiWhite", Color.FromArgb(&HBB, 255, 255, 255))
+        If StyleNow = StyleDefault Then
+            Try
+                FrmMain.PanForm.Background = Brushes.Transparent
+            Catch
+            End Try
+        End If
     End Sub
 
     ''' <summary>

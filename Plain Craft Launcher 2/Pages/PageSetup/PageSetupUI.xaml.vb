@@ -1,4 +1,4 @@
-﻿Public Class PageSetupUI
+Public Class PageSetupUI
 
     Private Sub PageSetupUI_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
         '重复加载部分
@@ -563,6 +563,7 @@ Refresh:
                 Sub(s2 As Object, e2 As System.Windows.Input.MouseButtonEventArgs)
                     EasySkin.SetThemeColor(Hue, Sat)
                     UpdateThemeSwatchSelection()
+                    SyncThemeControls()
                 End Sub
             PanThemeSwatches.Children.Add(Ring)
             Swatches.Add(New ThemeSwatch With {.Hue = Hue, .Sat = Sat, .Ring = Ring})
@@ -572,9 +573,11 @@ Refresh:
             Sub(s2 As Object, e2 As System.Windows.Input.MouseButtonEventArgs)
                 EasySkin.SetThemeColor(-1, -1)
                 UpdateThemeSwatchSelection()
+                SyncThemeControls()
             End Sub
         PanThemeSwatches.Children.Add(BtnReset)
         UpdateThemeSwatchSelection()
+        SyncThemeControls()
     End Sub
 
     Private Sub UpdateThemeSwatchSelection()
@@ -614,4 +617,36 @@ Refresh:
         UpdateSkinRadios()
         UpdateThemeSwatchSelection()
     End Sub
+
+    Private Sub SyncThemeControls()
+        SkinUiUpdating = True
+        Try
+            Dim HueNow As Integer = 210, SatNow As Integer = 85
+            Try
+                HueNow = Settings.Get(Of Integer)("EasyThemeHue")
+                SatNow = Settings.Get(Of Integer)("EasyThemeSat")
+            Catch
+            End Try
+            If HueNow < 0 Then HueNow = 210
+            If SatNow < 0 Then SatNow = 85
+            If SliderThemeHue IsNot Nothing Then SliderThemeHue.Value = HueNow
+            If SliderThemeSat IsNot Nothing Then SliderThemeSat.Value = SatNow
+            If CheckDarkMode IsNot Nothing Then CheckDarkMode.Checked = EasySkin.DarkNow
+        Finally
+            SkinUiUpdating = False
+        End Try
+    End Sub
+
+    Private Sub CheckDarkMode_Change() Handles CheckDarkMode.Change
+        If SkinUiUpdating Then Return
+        EasySkin.SetDarkMode(CheckDarkMode.Checked)
+    End Sub
+
+    Private Sub SliderThemeColor_Change(sender As Object, user As Boolean) Handles SliderThemeHue.Change, SliderThemeSat.Change
+        '不区分是不是用户拖动，拖动过程中就实时换色；同步控件时用 SkinUiUpdating 挡住
+        If SkinUiUpdating Then Return
+        EasySkin.SetThemeColor(SliderThemeHue.Value, SliderThemeSat.Value)
+        UpdateThemeSwatchSelection()
+    End Sub
+
 End Class
