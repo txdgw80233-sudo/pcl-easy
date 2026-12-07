@@ -258,6 +258,7 @@
     <Compile Include="Modules\Minecraft\ModWatcher.vb" />
     <Compile Include="Modules\EasySkin.vb" />
     <Compile Include="Modules\EasyWallpaper.vb" />
+    <Compile Include="Modules\EasyLink.vb" />
     <Compile Include="Modules\ModSecret.vb" />
     <Compile Include="Pages\PageDownload\Resource\PageResource.xaml.vb">
       <DependentUpon>PageResource.xaml</DependentUpon>
@@ -728,6 +729,7 @@
       <Compile Include="Modules\EasyProgress.vb" />
     <Compile Include="Modules\EasyDiag.vb" />
     <Compile Include="Windows\CommandStudio.vb" />
+    <Compile Include="Windows\EasyLinkWindow.vb" />
     <Compile Include="Modules\EasyAi.vb" />
     <Compile Include="Modules\EasyAiRules.vb" />
     <Compile Include="Modules\EasyAiKb.vb" />

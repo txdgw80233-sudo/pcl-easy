@@ -634,6 +634,10 @@ Finish:
 #End Region
 
     '版本选择按钮
+    Private Sub BtnEasyLink_Click() Handles BtnEasyLink.Click
+        Windows.EasyLinkWindow.ShowLink()
+    End Sub
+
     Private Sub BtnVersion_Click() Handles BtnVersion.Click
         If McLaunchLoader.State = LoadState.Loading Then Return
         FrmMain.PageChange(FormMain.PageType.InstanceSelect)
