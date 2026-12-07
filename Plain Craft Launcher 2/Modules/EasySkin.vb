@@ -21,6 +21,22 @@ Public Module EasySkin
     Public BtnRadius As Double = 3
 
     ''' <summary>
+    ''' 设置主题色（Hue/Sat）。传 -1 表示恢复该界面风格的默认配色。
+    ''' </summary>
+    Public Sub SetThemeColor(Hue As Integer, Sat As Integer)
+        Settings.Set("EasyThemeHue", Hue)
+        Settings.Set("EasyThemeSat", Sat)
+        Apply(StyleNow)
+    End Sub
+
+    ''' <summary>
+    ''' 主题色设置被改动（含导入设置）时重新应用。
+    ''' </summary>
+    Public Sub OnThemeColorChanged(Value As Object)
+        Apply(StyleNow)
+    End Sub
+
+    ''' <summary>
     ''' 设置项变化时由 Settings 调用。
     ''' </summary>
     Public Sub OnStyleChanged(Value As Object)
@@ -53,6 +69,14 @@ Public Module EasySkin
             Case Else
                 ColorHue = 210 : ColorSat = 85 : ColorLightAdjust = 0 : ColorHueTopbarDelta = 0
         End Select
+        '主题色覆盖：用户选过色就压过风格默认值
+        Try
+            Dim HueOver As Integer = Settings.Get(Of Integer)("EasyThemeHue")
+            Dim SatOver As Integer = Settings.Get(Of Integer)("EasyThemeSat")
+            If HueOver >= 0 Then ColorHue = HueOver
+            If SatOver >= 0 Then ColorSat = SatOver
+        Catch
+        End Try
         ThemeNow = -1 '强制重新计算颜色
         ThemeRefresh(Style)
         RunInUi(AddressOf ApplySurface)
@@ -69,20 +93,16 @@ Public Module EasySkin
                 Case StyleWindows
                     CardRadius = 8 : CardAlpha = 255 : CardColor = Color.FromRgb(255, 255, 255) : BtnRadius = 4
                     R("EasyBtnRadius") = New CornerRadius(BtnRadius)
-                    FrmMain.PanTitle.Background = New SolidColorBrush(Color.FromRgb(0, 103, 192))
+                    FrmMain.PanTitle.Background = New SolidColorBrush(CType(Color2, Color))
                     FrmMain.PanForm.Background = New SolidColorBrush(Color.FromArgb(210, 243, 243, 243))
                     R("ColorBrush1") = New SolidColorBrush(Color.FromRgb(229, 229, 229))
-                    R("ColorBrush2") = New SolidColorBrush(Color.FromRgb(0, 103, 192))
-                    R("ColorBrush3") = New SolidColorBrush(Color.FromRgb(0, 90, 158))
                     SetBackdrop(FrmMain, 2) 'Mica
                 Case StyleGlass
                     CardRadius = 24 : CardAlpha = 150 : CardColor = Color.FromRgb(255, 255, 255) : BtnRadius = 999
                     R("EasyBtnRadius") = New CornerRadius(BtnRadius)
-                    FrmMain.PanTitle.Background = New LinearGradientBrush(Color.FromRgb(10, 132, 255), Color.FromRgb(90, 200, 250), New Point(0, 0), New Point(1, 0))
+                    FrmMain.PanTitle.Background = New LinearGradientBrush(CType(Color2, Color), CType(Color4, Color), New Point(0, 0), New Point(1, 0))
                     FrmMain.PanForm.Background = New SolidColorBrush(Color.FromArgb(88, 255, 255, 255))
                     R("ColorBrush1") = New SolidColorBrush(Color.FromArgb(46, 60, 60, 67))
-                    R("ColorBrush2") = New SolidColorBrush(Color.FromRgb(10, 132, 255))
-                    R("ColorBrush3") = New SolidColorBrush(Color.FromRgb(0, 110, 230))
                     SetBackdrop(FrmMain, 4) 'Acrylic
                 Case Else
                     CardRadius = 5 : CardAlpha = 245 : CardColor = Color.FromRgb(255, 255, 255) : BtnRadius = 3

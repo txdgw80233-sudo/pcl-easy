@@ -5,6 +5,7 @@
         PanBack.ScrollToHome()
         ThemeCheckAll(True)
         UpdateSkinRadios()
+        BuildThemeSwatches()
         If ThemeDontClick <> 0 Then
             Dim NewText As String = Nothing
             Select Case ThemeDontClick
@@ -535,6 +536,60 @@ Refresh:
 
     Private SkinUiUpdating As Boolean
 
+    '主题色色板
+    Private Class ThemeSwatch
+        Public Hue As Integer
+        Public Sat As Integer
+        Public Ring As Border
+    End Class
+
+    Private ReadOnly Swatches As New List(Of ThemeSwatch)
+
+    Private Sub BuildThemeSwatches()
+        If PanThemeSwatches Is Nothing Then Return
+        PanThemeSwatches.Children.Clear()
+        Swatches.Clear()
+        Dim Presets = New Integer()() {New Integer() {210, 85}, New Integer() {200, 70}, New Integer() {265, 70}, New Integer() {320, 72}, New Integer() {2, 75}, New Integer() {28, 85}, New Integer() {45, 82}, New Integer() {145, 65}, New Integer() {210, 28}}
+        Dim Names = New String() {"经典蓝", "天青", "紫罗兰", "洋红", "朱红", "暖橙", "金黄", "青绿", "石墨"}
+        For i = 0 To Presets.Length - 1
+            Dim Hue = Presets(i)(0), Sat = Presets(i)(1)
+            Dim Inner As New Border With {.Width = 22, .Height = 22, .CornerRadius = New CornerRadius(11),
+                .Background = New SolidColorBrush(CType(New MyColor().FromHSL2(Hue, Sat, 55), Color)),
+                .IsHitTestVisible = False}
+            Dim Ring As New Border With {.Width = 30, .Height = 30, .CornerRadius = New CornerRadius(15),
+                .BorderThickness = New Thickness(2), .BorderBrush = Brushes.Transparent, .Background = Brushes.Transparent, .Margin = New Thickness(0, 0, 8, 0),
+                .Cursor = Cursors.Hand, .ToolTip = Names(i), .Child = Inner}
+            AddHandler Ring.MouseLeftButtonUp,
+                Sub(s2 As Object, e2 As System.Windows.Input.MouseButtonEventArgs)
+                    EasySkin.SetThemeColor(Hue, Sat)
+                    UpdateThemeSwatchSelection()
+                End Sub
+            PanThemeSwatches.Children.Add(Ring)
+            Swatches.Add(New ThemeSwatch With {.Hue = Hue, .Sat = Sat, .Ring = Ring})
+        Next
+        Dim BtnReset As New MyButton With {.Text = "默认配色", .Height = 30, .Padding = New Thickness(12, 0, 12, 0), .Margin = New Thickness(10, 0, 0, 0)}
+        AddHandler BtnReset.Click,
+            Sub(s2 As Object, e2 As System.Windows.Input.MouseButtonEventArgs)
+                EasySkin.SetThemeColor(-1, -1)
+                UpdateThemeSwatchSelection()
+            End Sub
+        PanThemeSwatches.Children.Add(BtnReset)
+        UpdateThemeSwatchSelection()
+    End Sub
+
+    Private Sub UpdateThemeSwatchSelection()
+        Dim HueNow As Integer = -1, SatNow As Integer = -1
+        Try
+            HueNow = Settings.Get(Of Integer)("EasyThemeHue")
+            SatNow = Settings.Get(Of Integer)("EasyThemeSat")
+        Catch
+        End Try
+        For Each S In Swatches
+            Dim Sel As Boolean = (HueNow = S.Hue AndAlso SatNow = S.Sat)
+            S.Ring.BorderBrush = If(Sel, CType(Application.Current.Resources("ColorBrush2"), Brush), Brushes.Transparent)
+        Next
+    End Sub
+
     Private Sub UpdateSkinRadios()
         SkinUiUpdating = True
         Try
@@ -557,5 +612,6 @@ Refresh:
         Settings.Set("EasyUiStyle", Style)
         EasySkin.Apply(Style)
         UpdateSkinRadios()
+        UpdateThemeSwatchSelection()
     End Sub
 End Class
