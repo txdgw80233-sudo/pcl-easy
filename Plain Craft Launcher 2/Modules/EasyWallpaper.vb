@@ -132,8 +132,15 @@ Public Module EasyWallpaper
                 If FrmMain.RectLeftBackground IsNot Nothing Then
                     FrmMain.RectLeftBackground.Fill = CType(Application.Current.Resources("ColorBrushBackgroundTransparentSidebar"), Brush)
                 End If
-                If FrmMain.ImgBack IsNot Nothing Then FrmMain.ImgBack.Visibility = Visibility.Visible
-                FrmMain.PanForm.Background = MakeOverlay(0)
+                If FrmMain.ImgBack IsNot Nothing Then
+                    FrmMain.ImgBack.Background = Nothing
+                    FrmMain.ImgBack.Visibility = Visibility.Collapsed
+                    FrmMain.ImgBack.Opacity = 1
+                    FrmMain.ImgBack.Effect = Nothing
+                End If
+                '交还给 PCL 自己的背景与我们的主题/深色逻辑
+                FrmMain.UpdateBackgroundAndTitleBar()
+                EasySkin.Apply()
                 Return
             End If
             If mode = ModeDesktop Then
@@ -153,7 +160,7 @@ Public Module EasyWallpaper
                 Logger.Info("壁纸应用：desktop=" & img & " exists=" & File.Exists(img).ToString())
                 LastHint = If(img = "", "没读到桌面壁纸，已退回纯色背景。", "")
                 FrmMain.PanForm.Background = Nothing
-                SetTint(If(EasySkin.DarkNow, &H96, &H48))
+                SetTint(If(EasySkin.DarkNow, &HB4, &H5A))
                 SetSidebarScrim(True)
                 Logger.Info("壁纸应用：ImgBack vis=" & FrmMain.ImgBack.Visibility.ToString() & " op=" & FrmMain.ImgBack.Opacity.ToString() & " brush=" & If(FrmMain.ImgBack.Background Is Nothing, "null", "set"))
                 Return
@@ -164,6 +171,7 @@ Public Module EasyWallpaper
                 FrmMain.PanForm.Background = MakeOverlay(0)
                 Return
             End If
+            FrmMain.ImgBack.Background = Nothing
             FrmMain.ImgBack.Visibility = Visibility.Collapsed
             media.Visibility = Visibility.Visible
             media.Opacity = Math.Max(0.25, Settings.Get(Of Integer)("EasyWallpaperOpacity") / 100.0)
@@ -173,7 +181,7 @@ Public Module EasyWallpaper
             media.LoadedBehavior = MediaState.Manual
             media.Play()
             FrmMain.PanForm.Background = Nothing
-            SetTint(If(EasySkin.DarkNow, &HA0, &H50))
+            SetTint(If(EasySkin.DarkNow, &HBA, &H60))
             SetSidebarScrim(True)
         Catch ex As Exception
             Logger.Warn("壁纸应用失败：" & ex.Message)
@@ -185,9 +193,9 @@ Public Module EasyWallpaper
         If FrmMain Is Nothing OrElse FrmMain.RectLeftBackground Is Nothing Then Return
         If Not Enable Then Return
         If EasySkin.DarkNow Then
-            FrmMain.RectLeftBackground.Fill = New SolidColorBrush(Color.FromArgb(&H66, &H12, &H12, &H16))
+            FrmMain.RectLeftBackground.Fill = New SolidColorBrush(Color.FromArgb(&H99, &H10, &H10, &H14))
         Else
-            FrmMain.RectLeftBackground.Fill = New SolidColorBrush(Color.FromArgb(&H59, 255, 255, 255))
+            FrmMain.RectLeftBackground.Fill = New SolidColorBrush(Color.FromArgb(&H66, 255, 255, 255))
         End If
     End Sub
 

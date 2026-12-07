@@ -9,6 +9,13 @@ Imports System.Windows.Threading
 ''' </summary>
 Public Module EasySkin
 
+    ' 给主窗体上底色；壁纸开着时让位给壁纸，不改 PanForm
+    Private Sub SetFormBackdrop(b As Brush)
+        If FrmMain Is Nothing OrElse FrmMain.PanForm Is Nothing Then Return
+        If EasyWallpaper.IsOn() <> 0 Then Return
+        FrmMain.PanForm.Background = b
+    End Sub
+
     Public Const StyleDefault As Integer = 0
     Public Const StyleWindows As Integer = 1
     Public Const StyleGlass As Integer = 2
@@ -136,14 +143,14 @@ Public Module EasySkin
                     CardRadius = 8 : CardAlpha = 255 : CardColor = Color.FromRgb(255, 255, 255) : BtnRadius = 4
                     R("EasyBtnRadius") = New CornerRadius(BtnRadius)
                     FrmMain.PanTitle.Background = New SolidColorBrush(CType(Color2, Color))
-                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromArgb(210, 243, 243, 243))
+                    SetFormBackdrop(New SolidColorBrush(Color.FromArgb(210, 243, 243, 243)))
                     R("ColorBrush1") = New SolidColorBrush(Color.FromRgb(229, 229, 229))
                     SetBackdrop(FrmMain, 2) 'Mica
                 Case StyleGlass
                     CardRadius = 24 : CardAlpha = 150 : CardColor = Color.FromRgb(255, 255, 255) : BtnRadius = 999
                     R("EasyBtnRadius") = New CornerRadius(BtnRadius)
                     FrmMain.PanTitle.Background = New LinearGradientBrush(CType(Color2, Color), CType(Color4, Color), New Point(0, 0), New Point(1, 0))
-                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromArgb(88, 255, 255, 255))
+                    SetFormBackdrop(New SolidColorBrush(Color.FromArgb(88, 255, 255, 255)))
                     R("ColorBrush1") = New SolidColorBrush(Color.FromArgb(46, 60, 60, 67))
                     SetBackdrop(FrmMain, 4) 'Acrylic
                 Case Else
@@ -184,7 +191,7 @@ Public Module EasySkin
             B.GradientStops.Add(New GradientStop With {.Offset = -0.1, .Color = New MyColor().FromHSL2(ColorHue - 15, ColorSat * 0.8, 91)})
             B.GradientStops.Add(New GradientStop With {.Offset = 0.4, .Color = New MyColor().FromHSL2(ColorHue, ColorSat * 0.8, 91)})
             B.GradientStops.Add(New GradientStop With {.Offset = 1.1, .Color = New MyColor().FromHSL2(ColorHue + 15, ColorSat * 0.8, 91)})
-            FrmMain.PanForm.Background = B
+            SetFormBackdrop(B)
         Catch ex As Exception
             Logger.Warn("恢复浅色背景失败：" & ex.Message)
         End Try
@@ -233,11 +240,11 @@ Public Module EasySkin
         Tint("ColorBrushDialog", Color.FromRgb(&H2E, &H2E, &H35))
         Logger.Info("ApplyDark pan")
         Try
-            FrmMain.PanForm.Background = New SolidColorBrush(Color.FromRgb(&H1B, &H1B, &H1F))
+            SetFormBackdrop(New SolidColorBrush(Color.FromRgb(&H1B, &H1B, &H1F)))
             '主页面背景可能被 ThemeRefreshMain 的延迟绘制覆盖，再压一次（低优先级，保证最后执行）
             FrmMain.Dispatcher.BeginInvoke(New Action(Sub()
                 If DarkNow AndAlso FrmMain IsNot Nothing AndAlso FrmMain.PanForm IsNot Nothing Then
-                    FrmMain.PanForm.Background = New SolidColorBrush(Color.FromRgb(&H1B, &H1B, &H1F))
+                    SetFormBackdrop(New SolidColorBrush(Color.FromRgb(&H1B, &H1B, &H1F)))
                 End If
             End Sub), System.Windows.Threading.DispatcherPriority.Background)
         Catch ex As Exception

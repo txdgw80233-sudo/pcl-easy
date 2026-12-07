@@ -502,9 +502,20 @@ Public Class FormMain
             End Try
             '上报
             Telemetry("启动")
-            '开源版本提示
-            If VersionBranchMain = "OpenSource" AndAlso Not EasyHideAnnouncements Then
-                MyMsgBox($"该版本中无法使用以下特性：{vbCrLf}- CurseForge API 调用：需要自行申请 API Key，然后添加到 ModSecret.vb 的开头{vbCrLf}- 正版登录：需要自行向微软申请 Client ID，然后添加到 ModSecret.vb 的开头{vbCrLf}- 更新与联网通知：避免滥用隐患{vbCrLf}- 主题切换：这是需要赞助解锁的纪念性质的功能，别让赞助者太伤心啦……{vbCrLf}- 百宝箱：开发早期往里面塞了些开发工具，整理起来太麻烦了……", "开源版本说明")
+            '欢迎提示（首次打开这个版本时显示一次）
+            Const WelcomeVersion As Integer = 1
+            If Settings.Get(Of Integer)("EasyWelcomeVersion") < WelcomeVersion Then
+                Settings.Set("EasyWelcomeVersion", WelcomeVersion)
+                MyMsgBox(
+                    "欢迎使用「PCL 小白修改版」！" & vbCrLf & vbCrLf &
+                    "这是基于 PCL 2.99.0.1 的第三方修改版，不是官方版本，和龙腾猫跃没有关系。" & vbCrLf & vbCrLf &
+                    "已经帮你准备好的：" & vbCrLf &
+                    "· 下载 → 一键安装：选「玩原版」或「加模组」，点开始安装就行" & vbCrLf &
+                    "· 顺手装优化 Mod / 光影：装完游戏会问你要不要，点一下就好" & vbCrLf &
+                    "· 遇到报错：弹窗上点「我要求助」，会自动把日志和错误打包" & vbCrLf & vbCrLf &
+                    "说明：CurseForge 搜索需要自备 API Key，没有时会用 Modrinth 和 MC 百科；正版登录需要能打开微软登录网页。" & vbCrLf & vbCrLf &
+                    "不用担心英文和路径，跟着界面点就行。",
+                    "欢迎使用")
             End If
         End Sub, "初始化", ThreadPriority.Lowest)
 
@@ -514,12 +525,7 @@ Public Class FormMain
     Private Sub RunCountSub()
         Settings.Set("SystemCount", Settings.Get(Of Integer)("SystemCount") + 1)
         If BuildType = BuildTypes.Snapshot Then
-            Select Case Settings.Get(Of Integer)("SystemCount")
-                Case 1
-                    MyMsgBox("欢迎使用 PCL 快照版！" & vbCrLf &
-                             "快照版包含尚未在正式版发布的测试性功能，仅用于赞助者本人尝鲜。所以请不要发给其他人或者用于制作整合包哦！" & vbCrLf &
-                             "如果你并非通过赞助或赞助者本人邀请进群获得的本程序，那么可能是有人在违规传播，记得提醒他一下啦。", "快照版使用说明")
-            End Select
+            '小白版：不再显示快照版分发提示，首次使用的欢迎语在启动阶段统一显示
             If Settings.Get(Of Integer)("SystemCount") >= 99 Then
                 If ThemeUnlock(6, False) Then
                     MyMsgBox("你已经使用了 99 次 PCL 啦，感谢你长期以来的支持！" & vbCrLf &

@@ -94,6 +94,7 @@ Public Class Settings
         New Setting("LaunchArgumentIndie", 0),
         New Setting("LaunchArgumentIndieV2", 4),
         New Setting("EasyGuideVersion", 0),
+        New Setting("EasyWelcomeVersion", 0),
         New Setting("EasyAiModel", -1),
         New Setting("EasyAiStopOnGame", True),
         New Setting("LaunchArgumentVisible", 5, Source:=Sources.Registry),
