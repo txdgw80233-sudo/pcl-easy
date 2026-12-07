@@ -280,8 +280,19 @@ Namespace Windows
                 PanScroll.ScrollToEnd()
                 Exit Sub
             End If
+            '再从内置资料库里检索：命中就优先用资料，模型没下载也能答
+            Dim Hits = EasyAiKb.SearchKb(Question, 3)
             If Not EasyAi.ServerRunning() Then
-                AddBubble("AI 服务还没启动，先点上面的「下载并启动」。", False)
+                If Hits.Count > 0 Then
+                    TxtInput.Text = ""
+                    AddBubble(Question, True)
+                    AddBubble("【内置资料】" & Hits(0).Title & vbCrLf & vbCrLf & Hits(0).Text, False)
+                    Messages.Add(NewMessage("user", Question))
+                    Messages.Add(NewMessage("assistant", Hits(0).Text))
+                    PanScroll.ScrollToEnd()
+                Else
+                    AddBubble("AI 服务还没启动，先点上面的「下载并启动」；已经把内置资料都找过了，没找到相关答案。", False)
+                End If
                 Exit Sub
             End If
             TxtInput.Text = ""
@@ -290,6 +301,14 @@ Namespace Windows
             BtnStop.Visibility = Visibility.Visible
             AddBubble(Question, True)
             Messages.Add(NewMessage("user", Question))
+            '把检索到的资料拼进系统提示，要求只依据资料回答
+            If Messages.Count > 0 Then
+                Dim SysText As String = EasyAi.BuildSystemPrompt(GetInstanceInfo())
+                If Hits.Count > 0 Then
+                    SysText &= vbCrLf & vbCrLf & "参考资料（回答时优先依据这些资料；资料没写到的就说不知道，不要编造）：" & vbCrLf & EasyAiKb.BuildContext(Hits)
+                End If
+                Messages(0) = NewMessage("system", SysText)
+            End If
             Dim Bubble = AddBubble("", False)
             Try
                 Dim Answer = Await EasyAi.AskAsync(Messages, Sub(delta) RunInUi(Sub() Bubble.Text &= delta), Cts.Token)

@@ -398,6 +398,7 @@ Public Class FormMain
         Handle = New WindowInteropHelper(Me).Handle
         '指令工坊的全局热键
         EasyCmds.RegisterStudioHotkey(Me)
+        EasyAiKb.EnsureKbFile() '确保答疑资料库存在，方便用户自己改
         '读取设置
         UpdateBackgroundAndTitleBar()
         PageSetupUI.HiddenRefresh()
