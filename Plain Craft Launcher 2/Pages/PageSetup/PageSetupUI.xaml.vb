@@ -1,4 +1,4 @@
-Public Class PageSetupUI
+﻿Public Class PageSetupUI
 
     Private Sub PageSetupUI_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
         '重复加载部分
@@ -6,6 +6,7 @@ Public Class PageSetupUI
         ThemeCheckAll(True)
         UpdateSkinRadios()
         BuildThemeSwatches()
+        SyncWallpaperRadios()
         If ThemeDontClick <> 0 Then
             Dim NewText As String = Nothing
             Select Case ThemeDontClick
@@ -70,6 +71,66 @@ Public Class PageSetupUI
     '背景图片
     Private Sub BtnUIBgOpen_Click(sender As Object, e As EventArgs) Handles BtnBackgroundOpen.Click
         OpenExplorer(Paths.Base & "PCL\Pictures\")
+    End Sub
+    Private Sub RadioWallpaper_Changed(sender As Object, e As RouteEventArgs)
+        If SkinUiUpdating Then Return
+        Dim Radio = CType(sender, MyRadioBox)
+        Dim ModeNow As Integer = 0
+        If Radio Is RadioWallpaper1 Then ModeNow = 1
+        If Radio Is RadioWallpaper2 Then ModeNow = 2
+        If Radio Is RadioWallpaper3 Then ModeNow = 3
+        Settings.Set("EasyWallpaperMode", ModeNow)
+        UpdateWallpaperUi()
+        EasyWallpaper.Refresh()
+        If EasyWallpaper.LastHint <> "" Then Hint(EasyWallpaper.LastHint)
+    End Sub
+    Private Sub BtnWallpaperPick_Click(sender As Object, e As EventArgs) Handles BtnWallpaperPick.Click
+        Dim dialog As New Microsoft.Win32.OpenFileDialog With {
+            .Title = "选一个视频壁纸",
+            .Filter = "视频文件|*.mp4;*.webm;*.wmv;*.avi;*.mkv|所有文件|*.*"
+        }
+        If dialog.ShowDialog() = True Then
+            Settings.Set("EasyWallpaperFile", dialog.FileName)
+            RadioWallpaper3.Checked = True
+            UpdateWallpaperUi()
+            EasyWallpaper.Refresh()
+            If EasyWallpaper.LastHint <> "" Then Hint(EasyWallpaper.LastHint) Else Hint("壁纸已切换为：" & Path.GetFileName(dialog.FileName))
+        End If
+    End Sub
+    Private Sub BtnWallpaperRefresh_Click(sender As Object, e As EventArgs) Handles BtnWallpaperRefresh.Click
+        EasyWallpaper.Refresh()
+        UpdateWallpaperUi()
+        If EasyWallpaper.LastHint <> "" Then Hint(EasyWallpaper.LastHint) Else Hint("壁纸已重新识别。")
+    End Sub
+    Private Sub SyncWallpaperRadios()
+        If RadioWallpaper0 Is Nothing Then Return
+        SkinUiUpdating = True
+        Try
+            Dim m As Integer = EasyWallpaper.IsOn()
+            RadioWallpaper0.Checked = m = 0
+            RadioWallpaper1.Checked = m = 1
+            RadioWallpaper2.Checked = m = 2
+            RadioWallpaper3.Checked = m = 3
+        Finally
+            SkinUiUpdating = False
+        End Try
+        UpdateWallpaperUi()
+    End Sub
+    Private Sub UpdateWallpaperUi()
+        If BtnWallpaperPick Is Nothing Then Return
+        BtnWallpaperPick.Visibility = If(RadioWallpaper3.Checked = True, Visibility.Visible, Visibility.Collapsed)
+        Dim ModeNow As Integer = EasyWallpaper.IsOn()
+        If ModeNow <= 0 Then
+            LabWallpaperHint.Text = "跟随系统桌面：直接把桌面壁纸铺在窗口里。" & vbCrLf & "Wallpaper Engine：自动找创意工坊里最新的视频壁纸并循环播放。"
+        ElseIf ModeNow = EasyWallpaper.ModeWe Then
+            Dim p As String = EasyWallpaper.FindWeVideo(EasyWallpaper.LastHint)
+            LabWallpaperHint.Text = If(p = "", "没找到视频壁纸：" & EasyWallpaper.LastHint, "找到：" & p)
+        ElseIf RadioWallpaper3.Checked = True Then
+            Dim f As String = Settings.Get(Of String)("EasyWallpaperFile")
+            LabWallpaperHint.Text = If(String.IsNullOrWhiteSpace(f), "还没选视频文件。", "当前文件：" & f)
+        Else
+            LabWallpaperHint.Text = "当前：跟随系统桌面壁纸。"
+        End If
     End Sub
     Private Sub BtnBackgroundRefresh_Click(sender As Object, e As EventArgs) Handles BtnBackgroundRefresh.Click
         BackgroundRefresh(True, True)

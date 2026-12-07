@@ -1,0 +1,218 @@
+﻿Imports System.IO
+Imports System.Runtime.InteropServices
+Imports System.Windows.Media.Imaging
+Imports WpfRect = System.Windows.Shapes.Rectangle
+Imports Newtonsoft.Json.Linq
+
+''' <summary>
+''' 壁纸：跟随系统桌面（D）或播放 Wallpaper Engine 的视频壁纸（A）。
+''' </summary>
+Public Module EasyWallpaper
+
+    Public Const ModeOff As Integer = 0
+    Public Const ModeDesktop As Integer = 1
+    Public Const ModeWe As Integer = 2
+    Public Const ModeFile As Integer = 3
+
+    Public WeVideo As String = ""
+    Public LastHint As String = ""
+
+    <DllImport("user32.dll", CharSet:=CharSet.Unicode)>
+    Private Function SystemParametersInfoW(uAction As Integer, uParam As Integer, lpvParam As System.Text.StringBuilder, fuWinIni As Integer) As Boolean
+    End Function
+
+    ''' <summary>读取当前系统桌面壁纸的图片路径，取不到返回空。</summary>
+    Public Function GetDesktopWallpaper() As String
+        Try
+            Dim sb As New System.Text.StringBuilder(1024)
+            If SystemParametersInfoW(&H73, sb.Capacity, sb, 0) AndAlso sb.Length > 0 Then
+                Dim p As String = sb.ToString()
+                If File.Exists(p) Then Return p
+            End If
+        Catch ex As Exception
+            Logger.Warn("读取桌面壁纸失败：" & ex.Message)
+        End Try
+        Try
+            Dim reg As Object = Microsoft.Win32.Registry.GetValue("HKEY_CURRENT_USER\Control Panel\Desktop", "WallPaper", Nothing)
+            If reg IsNot Nothing AndAlso File.Exists(reg.ToString()) Then Return reg.ToString()
+        Catch
+        End Try
+        Return ""
+    End Function
+
+    ''' <summary>找 Steam 创意工坊 431960（Wallpaper Engine）里最新的一个视频壁纸，取不到返回空。</summary>
+    Public Function FindWeVideo(ByRef hint As String) As String
+        LastHint = ""
+        Dim roots As New List(Of String)
+        Dim env As String = Environment.GetEnvironmentVariable("PCL_WE_ROOT")
+        If Not String.IsNullOrWhiteSpace(env) Then roots.Add(env)
+        Try
+            Dim steam As Object = Microsoft.Win32.Registry.GetValue("HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", Nothing)
+            If steam IsNot Nothing Then roots.Add(Path.Combine(steam.ToString(), "steamapps\workshop\content\431960"))
+        Catch
+        End Try
+        For Each drive In {"C", "D", "E", "F"}
+            roots.Add(drive & ":\SteamLibrary\steamapps\workshop\content\431960")
+            roots.Add(drive & ":\Steam\steamapps\workshop\content\431960")
+            roots.Add(drive & ":\Program Files (x86)\Steam\steamapps\workshop\content\431960")
+        Next
+        Dim best As String = ""
+        Dim bestTime As DateTime = DateTime.MinValue
+        For Each wpRoot As String In roots
+            If Not System.IO.Directory.Exists(wpRoot) Then Continue For
+            For Each wpDir As String In System.IO.Directory.GetDirectories(wpRoot)
+                Try
+                    Dim pj As String = Path.Combine(wpDir, "project.json")
+                    If File.Exists(pj) Then
+                        Dim jo As JObject = JObject.Parse(File.ReadAllText(pj))
+                        Dim rel As String = ""
+                        If jo("type")?.ToString() = "video" Then rel = If(jo("file")?.ToString(), "")
+                        If Not String.IsNullOrWhiteSpace(rel) Then
+                            Dim full As String = Path.Combine(wpDir, rel.Replace("/"c, "\"c))
+                            If File.Exists(full) Then
+                                Dim ft As DateTime = File.GetLastWriteTime(full)
+                                If ft > bestTime Then
+                                    bestTime = ft
+                                    best = full
+                                End If
+                            End If
+                        End If
+                    End If
+                Catch
+                End Try
+            Next
+        Next
+        If best = "" Then hint = "没找到视频壁纸：请在 Wallpaper Engine 里订阅一个视频壁纸，或点「选择视频文件」。"
+        Return best
+    End Function
+
+    Private Function CurrentVideo() As String
+        Dim mode As Integer = Settings.Get(Of Integer)("EasyWallpaperMode")
+        Select Case mode
+            Case ModeWe
+                Return FindWeVideo(LastHint)
+            Case ModeFile
+                Dim f As String = Settings.Get(Of String)("EasyWallpaperFile")
+                If String.IsNullOrWhiteSpace(f) OrElse Not File.Exists(f) Then
+                    LastHint = "选中的视频文件不见了，请重新选择。"
+                    Return ""
+                End If
+                Return f
+            Case Else
+                Return ""
+        End Select
+    End Function
+
+    Public Function IsOn() As Integer
+        Return Settings.Get(Of Integer)("EasyWallpaperMode")
+    End Function
+    Private Sub SetTint(strength As Integer)
+        Dim r As WpfRect = FrmMain.RectEasyWallTint
+        If strength <= 0 Then
+            r.Visibility = Visibility.Collapsed
+            Return
+        End If
+        r.Visibility = Visibility.Visible
+        If EasySkin.DarkNow Then
+            r.Fill = New SolidColorBrush(Color.FromArgb(strength, &H10, &H10, &H14))
+        Else
+            r.Fill = New SolidColorBrush(Color.FromArgb(CByte(strength / 3), 255, 255, 255))
+        End If
+    End Sub
+    Public Sub Apply()
+        If FrmMain Is Nothing OrElse FrmMain.PanForm Is Nothing Then Return
+        Try
+            Dim mode As Integer = Settings.Get(Of Integer)("EasyWallpaperMode")
+            Logger.Info("壁纸应用：mode=" & mode & " dark=" & EasySkin.DarkNow.ToString())
+            Dim media As MediaElement = FrmMain.MediaEasyWall
+            StopMedia()
+            If mode = ModeOff Then
+                LastHint = ""
+                SetTint(0)
+                If FrmMain.RectLeftBackground IsNot Nothing Then
+                    FrmMain.RectLeftBackground.Fill = CType(Application.Current.Resources("ColorBrushBackgroundTransparentSidebar"), Brush)
+                End If
+                If FrmMain.ImgBack IsNot Nothing Then FrmMain.ImgBack.Visibility = Visibility.Visible
+                FrmMain.PanForm.Background = MakeOverlay(0)
+                Return
+            End If
+            If mode = ModeDesktop Then
+                Dim img As String = GetDesktopWallpaper()
+                If img <> "" Then
+                    Dim bmp As New BitmapImage()
+                    bmp.BeginInit()
+                    bmp.CacheOption = BitmapCacheOption.OnLoad
+                    bmp.UriSource = New Uri(img)
+                    bmp.EndInit()
+                    Dim brush As New ImageBrush(bmp) With {.Stretch = Stretch.UniformToFill}
+                    FrmMain.ImgBack.Background = brush
+                    FrmMain.ImgBack.Opacity = 1
+                    FrmMain.ImgBack.Effect = Nothing
+                    FrmMain.ImgBack.Visibility = Visibility.Visible
+                End If
+                Logger.Info("壁纸应用：desktop=" & img & " exists=" & File.Exists(img).ToString())
+                LastHint = If(img = "", "没读到桌面壁纸，已退回纯色背景。", "")
+                FrmMain.PanForm.Background = Nothing
+                SetTint(If(EasySkin.DarkNow, &H96, &H48))
+                SetSidebarScrim(True)
+                Logger.Info("壁纸应用：ImgBack vis=" & FrmMain.ImgBack.Visibility.ToString() & " op=" & FrmMain.ImgBack.Opacity.ToString() & " brush=" & If(FrmMain.ImgBack.Background Is Nothing, "null", "set"))
+                Return
+            End If
+            Dim video As String = CurrentVideo()
+            WeVideo = video
+            If video = "" Then
+                FrmMain.PanForm.Background = MakeOverlay(0)
+                Return
+            End If
+            FrmMain.ImgBack.Visibility = Visibility.Collapsed
+            media.Visibility = Visibility.Visible
+            media.Opacity = Math.Max(0.25, Settings.Get(Of Integer)("EasyWallpaperOpacity") / 100.0)
+            media.Source = New Uri(video)
+            media.IsMuted = True
+            media.Volume = 0
+            media.LoadedBehavior = MediaState.Manual
+            media.Play()
+            FrmMain.PanForm.Background = Nothing
+            SetTint(If(EasySkin.DarkNow, &HA0, &H50))
+            SetSidebarScrim(True)
+        Catch ex As Exception
+            Logger.Warn("壁纸应用失败：" & ex.Message)
+            LastHint = "壁纸应用失败：" & ex.Message
+        End Try
+    End Sub
+
+    Private Sub SetSidebarScrim(Enable As Boolean)
+        If FrmMain Is Nothing OrElse FrmMain.RectLeftBackground Is Nothing Then Return
+        If Not Enable Then Return
+        If EasySkin.DarkNow Then
+            FrmMain.RectLeftBackground.Fill = New SolidColorBrush(Color.FromArgb(&H66, &H12, &H12, &H16))
+        Else
+            FrmMain.RectLeftBackground.Fill = New SolidColorBrush(Color.FromArgb(&H59, 255, 255, 255))
+        End If
+    End Sub
+
+    Private Function MakeOverlay(alpha As Integer) As Brush
+        If alpha <= 0 Then Return Nothing
+        Dim dark As Boolean = EasySkin.DarkNow
+        If dark Then Return New SolidColorBrush(Color.FromArgb(&H90, &H1B, &H1B, &H1F))
+        Return New SolidColorBrush(Color.FromArgb(&H60, 255, 255, 255))
+    End Function
+
+    Public Sub StopMedia()
+        If FrmMain Is Nothing OrElse FrmMain.MediaEasyWall Is Nothing Then Return
+        Try
+            FrmMain.MediaEasyWall.Stop()
+            FrmMain.MediaEasyWall.Source = Nothing
+            FrmMain.MediaEasyWall.Visibility = Visibility.Collapsed
+        Catch
+        End Try
+    End Sub
+
+    ''' <summary>壁纸模式切换或重新应用（由设置 UI 调用）。</summary>
+    Public Sub Refresh()
+        Apply()
+        If FrmMain IsNot Nothing AndAlso FrmMain.IsLoaded Then FrmMain.UpdateBackgroundAndTitleBar()
+        EasySkin.Apply()
+    End Sub
+
+End Module

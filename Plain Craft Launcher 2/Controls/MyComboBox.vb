@@ -76,7 +76,7 @@ Public Class MyComboBox
                 BackColorName = "ColorBrush7"
                 Time = 100
             Else
-                ForeColorName = "ColorBrushBg0"
+                ForeColorName = "ColorBrushGray2"
                 BackColorName = "ColorBrushHalfWhite"
                 Time = 100
             End If

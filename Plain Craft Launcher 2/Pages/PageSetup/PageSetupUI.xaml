@@ -150,6 +150,33 @@
                     </Grid>
                 </StackPanel>
             </local:MyCard>
+            <local:MyCard x:Name="CardWallpaper" Margin="0,0,0,15" Title="壁纸">
+                <StackPanel Margin="25,42,25,20">
+                    <Grid Height="28" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="壁纸来源" Margin="0,0,25,0" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <local:MyRadioBox x:Name="RadioWallpaper0" Text="关" Margin="0,0,18,0" Changed="RadioWallpaper_Changed" />
+                            <local:MyRadioBox x:Name="RadioWallpaper1" Text="跟随桌面" Margin="0,0,18,0" Changed="RadioWallpaper_Changed" />
+                            <local:MyRadioBox x:Name="RadioWallpaper2" Text="Wallpaper Engine 视频" Margin="0,0,18,0" Changed="RadioWallpaper_Changed" />
+                            <local:MyRadioBox x:Name="RadioWallpaper3" Text="本地视频文件" Changed="RadioWallpaper_Changed" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Height="35" Margin="0,2,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <local:MyButton x:Name="BtnWallpaperPick" MinWidth="150" Text="选择视频文件…" Padding="13,0" Margin="0,0,20,0" Visibility="Collapsed" />
+                        <local:MyButton x:Name="BtnWallpaperRefresh" MinWidth="120" Text="重新识别" Padding="13,0" Margin="0,0,20,0" Grid.Column="1" />
+                    </Grid>
+                    <TextBlock x:Name="LabWallpaperHint" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" Text="跟随系统桌面：直接把桌面壁纸铺在窗口里。&#10;Wallpaper Engine：自动找创意工坊里最新的视频壁纸并循环播放（Wallpaper Engine 需要保持运行才行）。" />
+                </StackPanel>
+            </local:MyCard>
             <local:MyCard x:Name="CardMusic" Margin="0,0,0,15" Title="背景音乐">
                 <StackPanel Margin="25,42,25,20">
                     <Grid x:Name="PanMusicVolume" Visibility="Collapsed" Height="22" Margin="0,0,0,10">

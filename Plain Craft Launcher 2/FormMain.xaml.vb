@@ -406,6 +406,8 @@ Public Class FormMain
         PageSetupUI.HiddenRefresh()
         PageSetupUI.BackgroundRefresh(False, True)
         MusicRefreshPlay(False, True)
+        '壁纸必须放在背景刷新之后，否则会被写回纯色
+        EasyWallpaper.Apply()
         '扩展按钮
         BtnExtraDownload.ShowCheck = AddressOf BtnExtraDownload_ShowCheck
         BtnExtraBack.ShowCheck = AddressOf BtnExtraBack_ShowCheck
