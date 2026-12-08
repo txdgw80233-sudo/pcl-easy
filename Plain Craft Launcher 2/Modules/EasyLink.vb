@@ -153,6 +153,14 @@ Public Module EasyLink
     End Function
 
     ''' <summary>尝试自动建一条 TCP 隧道（免费节点）。失败时返回 Nothing 并写入 LastError。</summary>
+    Public Function EnsureTunnel(Name As String, LocalPort As Integer) As TunnelInfo
+        Dim List_ = ListTunnels()
+        For Each T In List_
+            If T.Name = Name AndAlso T.Kind.ToLower() = "tcp" Then Return T
+        Next
+        Return CreateTunnel(Name, LocalPort)
+    End Function
+
     Public Function CreateTunnel(Name As String, LocalPort As Integer) As TunnelInfo
         LastError = ""
         Try
@@ -282,6 +290,8 @@ Public Module EasyLink
                 .Arguments = "--disable_log_color -f " & GetToken() & ":" & TunnelId,
                 .UseShellExecute = False,
                 .CreateNoWindow = True,
+                .StandardOutputEncoding = System.Text.Encoding.GetEncoding(936),
+                .StandardErrorEncoding = System.Text.Encoding.GetEncoding(936),
                 .RedirectStandardOutput = True,
                 .RedirectStandardError = True,
                 .WorkingDirectory = Path.GetDirectoryName(FrpcFile())
@@ -316,6 +326,10 @@ Public Module EasyLink
             If M.Success Then LastAddress = M.Groups(1).Value
             Dim M2 = Regex.Match(e.Data, "([A-Za-z0-9\-]+\.natfrp\.(?:com|cloud|top):\d{2,5})", RegexOptions.IgnoreCase)
             If M2.Success Then LastAddress = M2.Groups(1).Value
+            Dim M3 = Regex.Match(e.Data, ">>\s*([A-Za-z0-9\.\-]+:\d{2,5})\s*<<")
+            If M3.Success AndAlso Regex.IsMatch(M3.Groups(1).Value, "[a-zA-Z]") Then LastAddress = M3.Groups(1).Value
+            Dim M4 = Regex.Match(e.Data, "\b([a-z0-9\-]+(?:\.[a-z0-9\-]+)+:\d{2,5})\b")
+            If LastAddress = "" AndAlso M4.Success AndAlso Regex.IsMatch(M4.Groups(1).Value, "[a-z]") Then LastAddress = M4.Groups(1).Value
         Catch
         End Try
     End Sub

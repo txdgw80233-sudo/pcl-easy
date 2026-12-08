@@ -289,11 +289,11 @@ Namespace Windows
             End If
             Dim Port As Integer
             If Not Integer.TryParse(TxtPort.Text, Port) Then Port = EasyLink.GetLocalPort()
-            If MyMsgBox("现在按当前本地端口（" & Port & "）新建一条 TCP 隧道，名称用「PCL联机」。", "新建联机隧道", "新建", "取消") <> 1 Then Return
+            If MyMsgBox("现在按当前本地端口（" & Port & "）新建一条 TCP 隧道，名称用「PCLEasy_" & Port & "」。", "新建联机隧道", "新建", "取消") <> 1 Then Return
             LabStatus.Text = "正在新建隧道……"
             RunInNewThread(
             Sub()
-                Dim T = EasyLink.CreateTunnel("PCL联机", Port)
+                Dim T = EasyLink.EnsureTunnel("PCLEasy_" & Port, Port)
                 RunInUi(
                 Sub()
                     If T Is Nothing Then
