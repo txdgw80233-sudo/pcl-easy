@@ -259,6 +259,29 @@ Namespace Windows
             End Sub, "EasyLink LoadTunnels")
         End Sub
 
+        Private Function ShowFriendlyError(Msg As String) As Boolean
+            If Msg.Contains("实名") Then
+                Dim R = MyMsgBox(
+                    "这个樱花账号还没完成实名认证，所以现在建不了隧道。" & vbCrLf & vbCrLf &
+                    "实名认证是樱花穿透的要求，在官网上免费做，大约 3 分钟：" & vbCrLf &
+                    "1. 点下面的「去实名认证」打开官网" & vbCrLf &
+                    "2. 右上角头像 → 用户信息 → 实名认证" & vbCrLf &
+                    "3. 按提示完成人脸认证后，回到这里再点一次「新建一条」",
+                    "需要先实名认证", "去实名认证", "知道了")
+                If R = 1 Then Process.Start("https://www.natfrp.com/user/profile")
+                Return True
+            End If
+            If Msg.Contains("访问密钥") OrElse Msg.Contains("401") Then
+                Dim R = MyMsgBox(
+                    "访问密钥不对或已经失效。" & vbCrLf & vbCrLf &
+                    "请到官网「用户信息」页重新复制访问密钥，粘贴到第一步的输入框，再点「保存并读取隧道」。",
+                    "访问密钥不对", "打开官网", "知道了")
+                If R = 1 Then Process.Start("https://www.natfrp.com/user/profile")
+                Return True
+            End If
+            Return False
+        End Function
+
         Private Sub CreateTunnelNow()
             If EasyLink.GetToken() = "" Then
                 LabStatus.Text = "请先填访问密钥。"
@@ -275,10 +298,8 @@ Namespace Windows
                 Sub()
                     If T Is Nothing Then
                         Dim Msg = EasyLink.LastError
-                        If Msg.Contains("实名") Then
-                            LabStatus.Text = "创建失败：这个樱花账号还没实名认证。点上面的「打开官网」→ 个人中心 → 实名认证，完成后回来再点「新建一条」。"
-                        ElseIf Msg.Contains("访问密钥") OrElse Msg.Contains("401") Then
-                            LabStatus.Text = "创建失败：访问密钥无效或过期，请到官网「用户信息」重新复制。"
+                        If ShowFriendlyError(Msg) Then
+                            LabStatus.Text = "新建失败：需要先处理上面弹窗里的问题。"
                         Else
                             LabStatus.Text = "新建失败：" & Msg
                         End If
@@ -321,7 +342,11 @@ Namespace Windows
                 RunInUi(
                 Sub()
                     If Not Ok Then
-                        LabStatus.Text = "启动失败：" & EasyLink.LastError
+                        If ShowFriendlyError(EasyLink.LastError) Then
+                            LabStatus.Text = "启动失败：需要先处理上面弹窗里的问题。"
+                        Else
+                            LabStatus.Text = "启动失败：" & EasyLink.LastError
+                        End If
                     Else
                         LabStatus.Text = "正在连接樱花穿透节点……连上后这里会显示地址。"
                         BtnStart.IsEnabled = False
