@@ -634,6 +634,10 @@ Finish:
 #End Region
 
     '版本选择按钮
+    Private Sub BtnImportPack_Click() Handles BtnImportPack.Click
+        EasyPack.ImportPack()
+    End Sub
+
     Private Sub BtnEasyLink_Click() Handles BtnEasyLink.Click
         Windows.EasyLinkWindow.ShowLink()
     End Sub
