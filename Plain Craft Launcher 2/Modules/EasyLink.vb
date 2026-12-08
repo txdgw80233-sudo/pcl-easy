@@ -156,45 +156,54 @@ Public Module EasyLink
     Public Function CreateTunnel(Name As String, LocalPort As Integer) As TunnelInfo
         LastError = ""
         Try
-            Dim Node As String = PickFreeNode()
-            If Node = "" Then
+            Dim Nodes = PickFreeNodes()
+            If Nodes.Count = 0 Then
                 LastError = "没有找到可用的免费节点，请到官网手动新建一条 TCP 隧道后再回来选。"
                 Return Nothing
             End If
-            Dim Body = "name=" & Uri.EscapeDataString(If(Name = "", "PCL联机", Name)) &
-                       "&type=tcp&node=" & Uri.EscapeDataString(Node) &
-                       "&local_ip=127.0.0.1&local_port=" & LocalPort
-            Dim J = ApiRequest("POST", "tunnels", Body)
-            Dim T As New TunnelInfo With {.Name = Name, .Kind = "tcp", .LocalPort = LocalPort, .Node = Node}
-            If J("id") IsNot Nothing Then T.Id = J("id").ToString()
-            T.Remote = ParseRemote(J("remote"))
-            If T.Id = "" Then
-                LastError = "服务器没有返回隧道 ID，请到官网确认是否创建成功。"
-                Return Nothing
-            End If
-            Return T
+            For Each Node In Nodes.Take(10)
+                Try
+                    Dim Body = "name=" & Uri.EscapeDataString(If(Name = "", "PCL联机", Name)) &
+                               "&type=tcp&node=" & Uri.EscapeDataString(Node) &
+                               "&local_ip=127.0.0.1&local_port=" & LocalPort
+                    Dim J = ApiRequest("POST", "tunnels", Body)
+                    Dim T As New TunnelInfo With {.Name = Name, .Kind = "tcp", .LocalPort = LocalPort, .Node = Node}
+                    If J("id") IsNot Nothing Then T.Id = J("id").ToString()
+                    T.Remote = ParseRemote(J("remote"))
+                    If T.Id <> "" Then Return T
+                    LastError = "服务器没有返回隧道 ID（节点 " & Node & "），请到官网确认是否创建成功。"
+                Catch ex As Exception
+                    LastError = ex.Message
+                End Try
+            Next
+            Return Nothing
         Catch ex As Exception
             LastError = ex.Message
             Return Nothing
         End Try
     End Function
 
-    Private Function PickFreeNode() As String
+    Private Function PickFreeNodes() As List(Of String)
+        Dim Ids As New List(Of String)
         Try
             Dim J = ApiRequest("GET", "nodes", Nothing)
-            Dim Arr As JArray = If(TypeOf J Is JArray, CType(J, JArray), TryCast(J("nodes"), JArray))
-            If Arr Is Nothing Then Return ""
-            For Each N In Arr
-                Dim Id = If(N("id") Is Nothing, "", N("id").ToString())
-                Dim Offline As Boolean = False
-                If N("online") IsNot Nothing Then Boolean.TryParse(N("online").ToString(), Offline)
-                Dim Vip As Boolean = False
-                If N("vip") IsNot Nothing Then Boolean.TryParse(N("vip").ToString(), Vip)
-                If Id <> "" AndAlso Not Offline AndAlso Not Vip Then Return Id
-            Next
+            If TypeOf J Is JArray Then
+                For Each N In CType(J, JArray)
+                    Dim Id = If(N("id") Is Nothing, "", N("id").ToString())
+                    Dim Vip As Boolean = False
+                    If N("vip") IsNot Nothing Then Boolean.TryParse(N("vip").ToString(), Vip)
+                    If Id <> "" AndAlso Not Vip Then Ids.Add(Id)
+                Next
+            ElseIf TypeOf J Is JObject Then
+                For Each P In CType(J, JObject).Properties()
+                    Dim Vip As Boolean = False
+                    If P.Value("vip") IsNot Nothing Then Boolean.TryParse(P.Value("vip").ToString(), Vip)
+                    If Not Vip Then Ids.Add(P.Name)
+                Next
+            End If
         Catch
         End Try
-        Return ""
+        Return Ids
     End Function
 
     #End Region

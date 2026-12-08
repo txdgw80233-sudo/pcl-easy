@@ -274,7 +274,14 @@ Namespace Windows
                 RunInUi(
                 Sub()
                     If T Is Nothing Then
-                        LabStatus.Text = "新建失败：" & EasyLink.LastError
+                        Dim Msg = EasyLink.LastError
+                        If Msg.Contains("实名") Then
+                            LabStatus.Text = "创建失败：这个樱花账号还没实名认证。点上面的「打开官网」→ 个人中心 → 实名认证，完成后回来再点「新建一条」。"
+                        ElseIf Msg.Contains("访问密钥") OrElse Msg.Contains("401") Then
+                            LabStatus.Text = "创建失败：访问密钥无效或过期，请到官网「用户信息」重新复制。"
+                        Else
+                            LabStatus.Text = "新建失败：" & Msg
+                        End If
                     Else
                         EasyLink.SetTunnelId(T.Id)
                         Hint("隧道已创建")
