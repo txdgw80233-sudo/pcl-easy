@@ -6,6 +6,13 @@
     PanScroll="PanBack" RenderOptions.BitmapScalingMode="LowQuality">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
+            <local:MyCard Margin="0,15,0,0" Title="感谢">
+                <StackPanel Margin="21,38,21,14">
+                    <TextBlock TextWrapping="Wrap" LineHeight="22" FontSize="14" Text="感谢龙腾猫跃及其团队对 Minecraft 圈做出的巨大贡献。" />
+                    <TextBlock TextWrapping="Wrap" LineHeight="22" FontSize="13" Margin="0,6,0,0" Foreground="{DynamicResource ColorBrushGray2}" Text="PCL 陪伴了无数玩家从第一次装游戏到第一次开服。本启动器基于 PCL 2.99.0.1 的源码做第三方修改，没有任何官方关系；如果你愿意支持原作者，可以点下面的按钮。" />
+                    <local:MyButton Text="赞助龙腾猫跃" Margin="0,12,0,0" Height="34" ColorType="Highlight" HorizontalAlignment="Left" Padding="20,0" local:CustomEventService.EventType="打开网页" local:CustomEventService.EventData="https://meloong.com/afd/a/LTCat" />
+                </StackPanel>
+            </local:MyCard>
             <local:MyCard Margin="0,15" Title="关于">
                 <Grid Margin="21,40,21,16">
                     <Grid.RowDefinitions>
