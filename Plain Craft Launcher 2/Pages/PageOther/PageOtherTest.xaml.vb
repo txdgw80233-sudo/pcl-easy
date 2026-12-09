@@ -170,10 +170,13 @@ Public Class PageOtherTest
     Private Sub BtnAi_Click(sender As Object, e As MouseButtonEventArgs)
         Try
             Dim T = Reflection.Assembly.GetExecutingAssembly().GetType("PCL.Windows.AiChat")
+            Logger.Info("百宝箱：AI 类型=" & If(T Is Nothing, "Nothing", T.FullName))
             If T Is Nothing Then Throw New Exception("找不到 AI 窗口")
-            Dim W = CType(Activator.CreateInstance(T), System.Windows.Window)
+            Dim W = CType(Activator.CreateInstance(T, New Object() {Nothing}), System.Windows.Window)
             W.Show()
+            Logger.Info("百宝箱：AI 窗口已打开")
         Catch ex As Exception
+            Logger.Error(ex, "百宝箱：打开 AI 答疑失败")
             Hint("打开 AI 答疑失败：" & ex.Message, HintType.Red)
         End Try
     End Sub
