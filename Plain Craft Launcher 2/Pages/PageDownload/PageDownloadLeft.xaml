@@ -5,6 +5,8 @@
     <local:MyScrollViewer PanningMode="VerticalOnly" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Style="{StaticResource ScrollViewerFullMargin}">
         <StackPanel Margin="0,12,0,0" Name="PanItem">
 
+            <local:MyButton x:Name="BtnImportPackSide" Text=" 导入整合包" Margin="10,0,10,8" Click="BtnImportPackSide_Click" />
+
             <local:MyListItem x:Name="ItemEasy" Type="RadioBox" IsScaleAnimationEnabled="False" Tag="7" MinPaddingRight="35" Height="36" VerticalAlignment="Top" Title="一键安装"
                           LogoScale="0.9" Logo="M512 96l118 262 286 25-216 190 66 282-254-155-254 155 66-282L104 383l286-25z" />
             <local:MyListItem x:Name="ItemInstall" Checked="True" IsScaleAnimationEnabled="False" Type="RadioBox" Tag="0" MinPaddingRight="35" Height="36" VerticalAlignment="Top" Title="原版游戏" 

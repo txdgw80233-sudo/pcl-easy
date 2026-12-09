@@ -258,6 +258,7 @@
     <Compile Include="Modules\Minecraft\ModWatcher.vb" />
     <Compile Include="Modules\EasySkin.vb" />
     <Compile Include="Modules\EasyPack.vb" />
+    <Compile Include="Modules\EasyL10n.vb" />
     <Compile Include="Modules\EasyWallpaper.vb" />
     <Compile Include="Modules\EasyLink.vb" />
     <Compile Include="Modules\ModSecret.vb" />

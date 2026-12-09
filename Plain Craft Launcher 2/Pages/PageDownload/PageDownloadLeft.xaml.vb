@@ -179,4 +179,9 @@
         FrmDownloadInstall.ExitSelectPage()
     End Sub
 
+
+    Private Sub BtnImportPackSide_Click(sender As Object, e As MouseButtonEventArgs)
+        EasyPack.ImportPack()
+    End Sub
+
 End Class

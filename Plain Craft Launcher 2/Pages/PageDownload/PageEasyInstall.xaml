@@ -20,6 +20,14 @@
                 </StackPanel>
             </local:MyCard>
 
+            <local:MyCard Title="已经有整合包？" Margin="0,0,0,15">
+                <StackPanel Margin="25,42,25,18">
+                    <TextBlock TextWrapping="Wrap" LineHeight="22" Opacity="0.85"
+                               Text="朋友发来的整合包（zip、mrpack、rar 都行）不用解压，直接选文件就能装好，装完自动出现在启动页。" />
+                    <local:MyButton Text=" 选择整合包文件" Margin="0,12,0,0" HorizontalAlignment="Left" Click="BtnImportPack_Click" />
+                </StackPanel>
+            </local:MyCard>
+
             <local:MyCard x:Name="CardMode" Title="第一步 · 选择玩法" Margin="0,0,0,15">
                 <StackPanel Margin="25,42,25,18">
                     <local:MyListItem x:Name="ItemVanilla" Type="RadioBox" Height="58" Margin="0,0,0,8"

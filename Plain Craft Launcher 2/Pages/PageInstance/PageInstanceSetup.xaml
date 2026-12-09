@@ -342,6 +342,38 @@
                     </Grid>
                 </StackPanel>
             </local:MyCard>
+            <local:MyCard Title="一键汉化（Mod / 整合包）" Margin="0,15,0,0">
+                <StackPanel Margin="25,42,25,17">
+                    <TextBlock TextWrapping="Wrap" Text="扫描这个版本的 Mod，把英文文本翻成中文，生成一个汉化资源包并自动启用。装完整合包点一下就行。" />
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="翻译引擎" VerticalAlignment="Center" />
+                        <local:MyComboBox Grid.Row="0" Grid.Column="1" x:Name="ComboL10nEngine" SelectionChanged="ComboL10nEngine_SelectionChanged">
+                            <local:MyComboBoxItem Content="本地模型（Ollama，免费，需先安装）" />
+                            <local:MyComboBoxItem Content="DeepSeek API（需要 API Key）" />
+                        </local:MyComboBox>
+                        <TextBlock Grid.Row="1" Text="模型名" VerticalAlignment="Center" Margin="0,8,0,0" />
+                        <local:MyTextBox Grid.Row="1" Grid.Column="1" x:Name="TxtL10nModel" Margin="0,8,0,0" HintText="qwen2.5:7b 或 deepseek-chat" TextChanged="TxtL10nModel_TextChanged" />
+                        <TextBlock Grid.Row="2" Text="API Key" VerticalAlignment="Center" Margin="0,8,0,0" x:Name="LabL10nKey" />
+                        <local:MyTextBox Grid.Row="2" Grid.Column="1" x:Name="TxtL10nKey" Margin="0,8,0,0" HintText="DeepSeek 的 key，只存在本机" TextChanged="TxtL10nKey_TextChanged" />
+                        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0" HorizontalAlignment="Left">
+                            <local:MyButton x:Name="BtnL10nStart" Text=" 一键汉化这个版本" Click="BtnL10nStart_Click" />
+                            <TextBlock x:Name="LabL10nStatus" VerticalAlignment="Center" Margin="15,0,0,0" TextWrapping="Wrap" MaxWidth="420" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{DynamicResource ColorBrushGray3}" FontSize="12"
+                               Text="说明：本地模型用 Ollama（要自己装并拉一个模型，如 qwen2.5:7b），不花钱、数据不出本机；DeepSeek 需要 key，速度快很多。已翻译过的条目会缓存，第二次几秒钟完成。" />
+                </StackPanel>
+            </local:MyCard>
             <local:MyExtraTextButton HorizontalAlignment="Center" Margin="0,-5,0,0"
                 x:Name="BtnSwitch" Text="全局设置"
                 LogoScale="0.9" Logo="M73 584L920 584 608 896C579 925 579 972 608 1001 637 1030 683 1030 712 1001L1149 565C1164 550 1170 531 1170 511 1170 492 1164 472 1149 457L712 21C683-7 637-7 608 21 579 50 579 97 608 126L920 438 73 438C33 438 0 471 0 511 0 551 33 584 73 584Z" />

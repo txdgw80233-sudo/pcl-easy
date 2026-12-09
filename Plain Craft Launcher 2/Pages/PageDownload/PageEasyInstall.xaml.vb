@@ -670,4 +670,9 @@
         FileUtils.Write(PropsPath, Sb.ToString())
     End Sub
 
+
+    Private Sub BtnImportPack_Click(sender As Object, e As MouseButtonEventArgs)
+        EasyPack.ImportPack()
+    End Sub
+
 End Class

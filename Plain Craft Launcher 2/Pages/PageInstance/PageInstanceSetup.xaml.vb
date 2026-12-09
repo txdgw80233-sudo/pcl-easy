@@ -48,6 +48,7 @@
         Try
 
             '启动参数
+            RefreshL10nUi()
             Dim _unused = PageInstanceLeft.Instance.PathIndie '触发自动判定
             ComboArgumentIndieV2.SelectedIndex = If(Settings.Get(Of Boolean)("VersionArgumentIndieV2", Instance:=PageInstanceLeft.Instance), 0, 1)
             UpdateJavaList()
@@ -737,6 +738,84 @@ PreFin:
         Dim CaretIndex = sender.CaretIndex
         sender.Text = NewText
         sender.CaretIndex = Math.Max(0, CaretIndex - 1)
+    End Sub
+
+
+    ' ===== 一键汉化 =====
+    Private L10nBusy As Boolean = False
+
+    Private Sub RefreshL10nUi()
+        Dim engine = Settings.Get(Of Integer)("EasyL10nEngine")
+        If engine < 0 OrElse engine > 1 Then engine = 0
+        ComboL10nEngine.SelectedIndex = engine
+        TxtL10nModel.Text = If(engine = 1, Settings.Get(Of String)("EasyL10nApiModel"), Settings.Get(Of String)("EasyL10nModel"))
+        TxtL10nKey.Text = Settings.Get(Of String)("EasyL10nApiKey")
+        UpdateL10nEngineUi()
+    End Sub
+
+    Private Sub UpdateL10nEngineUi()
+        Dim apiMode = ComboL10nEngine.SelectedIndex = 1
+        LabL10nKey.Visibility = If(apiMode, Visibility.Visible, Visibility.Collapsed)
+        TxtL10nKey.Visibility = If(apiMode, Visibility.Visible, Visibility.Collapsed)
+        TxtL10nModel.HintText = If(apiMode, "deepseek-chat", "qwen2.5:7b")
+    End Sub
+
+    Private Sub ComboL10nEngine_SelectionChanged(sender As Object, e As SelectionChangedEventArgs)
+        If AniControlEnabled <> 0 OrElse ComboL10nEngine.SelectedIndex < 0 Then Return
+        Settings.Set("EasyL10nEngine", ComboL10nEngine.SelectedIndex)
+        RefreshL10nUi()
+    End Sub
+
+    Private Sub TxtL10nModel_TextChanged(sender As Object, e As TextChangedEventArgs)
+        If AniControlEnabled <> 0 Then Return
+        Settings.Set(If(ComboL10nEngine.SelectedIndex = 1, "EasyL10nApiModel", "EasyL10nModel"), TxtL10nModel.Text.Trim())
+    End Sub
+
+    Private Sub TxtL10nKey_TextChanged(sender As Object, e As TextChangedEventArgs)
+        If AniControlEnabled <> 0 Then Return
+        Settings.Set("EasyL10nApiKey", TxtL10nKey.Text.Trim())
+    End Sub
+
+    Private Sub BtnL10nStart_Click(sender As Object, e As MouseButtonEventArgs)
+        If L10nBusy Then Hint("正在汉化，请稍等……") : Return
+        Dim inst = PageInstanceLeft.Instance
+        If inst Is Nothing Then Hint("请先选择一个版本") : Return
+        Dim engine = Math.Max(0, ComboL10nEngine.SelectedIndex)
+        Dim model = TxtL10nModel.Text.Trim()
+        Dim key = TxtL10nKey.Text.Trim()
+        If engine = 1 AndAlso key.Length = 0 Then
+            MyMsgBox("DeepSeek API 需要先填 API Key。" & vbCrLf & "可以去 platform.deepseek.com 申请，填到上面「API Key」框里；" & vbCrLf & "不想用 API 的话，把「翻译引擎」改成「本地模型（Ollama）」。" & vbCrLf & "（免费，但要先自己装 Ollama 并拉一个模型）", "还差 API Key")
+            Return
+        End If
+        L10nBusy = True
+        BtnL10nStart.IsEnabled = False
+        LabL10nStatus.Text = "准备中……"
+        Dim instName = inst.Name
+        RunInNewThread(
+        Sub()
+            Try
+                Dim rep = EasyL10n.RunL10n(inst, engine, Settings.Get(Of String)("EasyL10nApiBase"), key, model, Settings.Get(Of Integer)("EasyL10nWorkers"),
+                    Sub(msg) RunInUi(Sub() LabL10nStatus.Text = msg))
+                RunInUi(Sub()
+                            LabL10nStatus.Text = "完成：" & rep.Keys & " 条文本，翻译 " & rep.Newly & " 条，失败 " & rep.Failed & " 条，用时 " & Math.Round(rep.Seconds) & " 秒"
+                            BtnL10nStart.IsEnabled = True
+                            L10nBusy = False
+                            MyMsgBox("汉化包已生成并启用：" & vbCrLf & rep.PackPath & vbCrLf & vbCrLf &
+                                     "共 " & rep.Jars & " 个 Mod、" & rep.Keys & " 条文本，本次翻译 " & rep.Newly & " 条" &
+                                     If(rep.Failed > 0, "，失败 " & rep.Failed & " 条（可以再点一次重试）", "") & "。" & vbCrLf &
+                                     "进游戏就是中文了；不想要的话在 选项 → 资源包 里取消勾选。", "汉化完成")
+                        End Sub)
+            Catch ex As Exception
+                RunInUi(Sub()
+                            LabL10nStatus.Text = "失败：" & ex.Message
+                            BtnL10nStart.IsEnabled = True
+                            L10nBusy = False
+                            MyMsgBox("汉化失败：" & ex.Message & vbCrLf & vbCrLf &
+                                     If(engine = 0, "如果是连接失败，请确认 Ollama 正在运行（默认 127.0.0.1:11434），并且已经拉过模型。", "请检查 API Key、网络和余额。"),
+                                     "汉化失败", IsWarn:=True)
+                        End Sub)
+            End Try
+        End Sub, "EasyL10n")
     End Sub
 
 End Class
