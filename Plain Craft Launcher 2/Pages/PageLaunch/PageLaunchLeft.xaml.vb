@@ -877,4 +877,17 @@ ExitRefresh:
         PanLaunchingInfo.Height = e.PreviousSize.Height
     End Sub
 
+
+    '新手教程：放在启动页最显眼的位置
+    Private Sub BtnEasyTour_Click() Handles BtnEasyTour.Click
+        Try
+            Dim T = Reflection.Assembly.GetExecutingAssembly().GetType("PCL.Windows.EasyTour")
+            If T Is Nothing Then Throw New Exception("找不到教程")
+            T.GetMethod("StartTour", Reflection.BindingFlags.Public Or Reflection.BindingFlags.Static).Invoke(Nothing, Nothing)
+        Catch ex As Exception
+            Logger.Error(ex, "打开新手教程失败")
+            Hint("打开教程失败：" & ex.Message, HintType.Red)
+        End Try
+    End Sub
+
 End Class
