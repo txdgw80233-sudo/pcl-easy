@@ -1,6 +1,8 @@
-﻿Public Class PageInstanceSetup
+﻿Imports System.IO
+Public Class PageInstanceSetup
 
     Private LoadedFirst As Boolean = False
+    Private ReadOnly PresetTargets As New List(Of String)
     Private Sub PageSetupSystem_Loaded(sender As Object, e As RoutedEventArgs) Handles Me.Loaded
 
         '重复加载部分
@@ -15,6 +17,7 @@
         '非重复加载部分
         If LoadedFirst Then Return
         LoadedFirst = True
+        AddHandler ComboPresetTarget.DropDownOpened, AddressOf ComboPresetTarget_DropDownOpened
 
         'Java 加载器同步
         AddHandler PageInstanceLeft.CurrentJavaWorker.Started, AddressOf UpdateJavaRelatedUi
@@ -46,6 +49,7 @@
     End Sub
     Public Sub Reload()
         Try
+            RefreshPresetUi()
 
             '启动参数
             RefreshL10nUi()
@@ -816,6 +820,121 @@ PreFin:
                         End Sub)
             End Try
         End Sub, "EasyL10n")
+    End Sub
+
+
+    '===== 设置预设 =====
+    Private Sub RefreshPresetUi()
+        Try
+            If ComboPresets Is Nothing Then Return
+            Dim Selected = If(ComboPresets.SelectedItem?.ToString(), "")
+            ComboPresets.Items.Clear()
+            For Each PresetName In EasyPreset.ListPresets()
+                ComboPresets.Items.Add(PresetName)
+            Next
+            If ComboPresets.Items.Contains(Selected) Then
+                ComboPresets.SelectedItem = Selected
+            ElseIf ComboPresets.Items.Count > 0 Then
+                ComboPresets.SelectedIndex = 0
+            End If
+
+            RefreshPresetTargets()
+        Catch ex As Exception
+            Logger.Error(ex, "刷新设置预设界面失败")
+        End Try
+    End Sub
+
+
+    Private Sub RefreshPresetTargets()
+        Try
+            If ComboPresetTarget Is Nothing Then Return
+            Dim Target = Math.Max(0, ComboPresetTarget.SelectedIndex)
+            ComboPresetTarget.Items.Clear()
+            PresetTargets.Clear()
+            Dim CurrentName As String = "未选择"
+            If PageInstanceLeft.Instance IsNot Nothing Then CurrentName = PageInstanceLeft.Instance.Name
+            ComboPresetTarget.Items.Add("当前版本（" & CurrentName & "）")
+            Dim VersionsFolder = Path.Combine(McFolderSelected, "versions")
+            If Directory.Exists(VersionsFolder) Then
+                For Each VersionDir In Directory.GetDirectories(VersionsFolder)
+                    '只认带版本 json 的文件夹
+                    If Directory.GetFiles(VersionDir, "*.json").Length = 0 Then Continue For
+                    PresetTargets.Add(VersionDir)
+                    ComboPresetTarget.Items.Add(Path.GetFileName(VersionDir))
+                Next
+            End If
+            ComboPresetTarget.SelectedIndex = Math.Min(Target, ComboPresetTarget.Items.Count - 1)
+        Catch ex As Exception
+            Logger.Error(ex, "刷新预设目标列表失败")
+        End Try
+    End Sub
+
+    Private Sub ComboPresetTarget_DropDownOpened(sender As Object, e As EventArgs)
+        RefreshPresetTargets()
+    End Sub
+
+    Private Function PresetTargetOptionsFile() As String
+        Dim Index = ComboPresetTarget.SelectedIndex
+        If Index <= 0 Then
+            If PageInstanceLeft.Instance Is Nothing Then Return ""
+            Return Path.Combine(PageInstanceLeft.Instance.PathIndie, "options.txt")
+        End If
+        If Index - 1 >= PresetTargets.Count Then Return ""
+        Return Path.Combine(PresetTargets(Index - 1), "options.txt")
+    End Function
+
+    Private Sub BtnPresetSave_Click() Handles BtnPresetSave.Click
+        Try
+            If PageInstanceLeft.Instance Is Nothing Then Return
+            Dim Name = EasyPreset.NextPresetName()
+            Dim ErrMsg = EasyPreset.SavePreset(Name, QuickOptionsFile)
+            If ErrMsg = "" Then
+                LabPresetStatus.Text = "已保存为「" & Name & "」"
+                RefreshPresetUi()
+                ComboPresets.SelectedItem = Name
+            Else
+                LabPresetStatus.Text = "保存失败：" & ErrMsg
+            End If
+        Catch ex As Exception
+            Logger.Error(ex, "保存设置预设失败")
+        End Try
+    End Sub
+
+    Private Sub BtnPresetApply_Click() Handles BtnPresetApply.Click
+        Try
+            If ComboPresets.SelectedItem Is Nothing Then
+                LabPresetStatus.Text = "还没有预设，先点左边的保存"
+                Return
+            End If
+            Dim TargetFile = PresetTargetOptionsFile()
+            If TargetFile = "" Then Return
+            Dim ErrMsg = EasyPreset.ApplyPreset(ComboPresets.SelectedItem.ToString(), TargetFile)
+            If ErrMsg = "" Then
+                LabPresetStatus.Text = "已套用到「" & ComboPresetTarget.SelectedItem.ToString() & "」"
+                If ComboPresetTarget.SelectedIndex <= 0 Then LoadQuickOptions()
+            Else
+                LabPresetStatus.Text = "套用失败：" & ErrMsg
+            End If
+        Catch ex As Exception
+            Logger.Error(ex, "套用设置预设失败")
+        End Try
+    End Sub
+
+    Private Sub BtnPresetDelete_Click() Handles BtnPresetDelete.Click
+        Try
+            If ComboPresets.SelectedItem Is Nothing Then Return
+            Dim Name = ComboPresets.SelectedItem.ToString()
+            If MyMsgBox("确定删除设置预设「" & Name & "」吗？", "删除预设", "删除", "取消", IsWarn:=True) <> 1 Then Return
+            Dim ErrMsg = EasyPreset.DeletePreset(Name)
+            If ErrMsg = "" Then
+                LabPresetStatus.Text = "已删除「" & Name & "」"
+                RefreshPresetUi()
+            Else
+                LabPresetStatus.Text = "删除失败：" & ErrMsg
+            End If
+        Catch ex As Exception
+            Logger.Error(ex, "删除设置预设失败")
+        End Try
     End Sub
 
 End Class

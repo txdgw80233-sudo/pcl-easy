@@ -147,7 +147,8 @@ Friend Module ModSecret
 #Region "更新"
 
     Friend Sub UpdateCheckByButton()
-        Hint("该版本中不包含更新功能……")
+        '第三方修改版：不检查启动器更新，避免把用户带到官方 PCL 的更新通道
+        Hint("本启动器不提供更新检查，请到发布页手动下载新版", Log:=False)
     End Sub
 
     Friend IsUpdateWaitingRestart As Boolean = False

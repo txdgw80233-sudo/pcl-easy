@@ -342,6 +342,33 @@
                     </Grid>
                 </StackPanel>
             </local:MyCard>
+            <local:MyCard Title="设置预设（一键套用到任意版本）" Margin="0,15,0,0">
+                <StackPanel Margin="25,42,25,17">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource ColorBrushGray2}" FontSize="12"
+                               Text="把当前版本的画面、操作等游戏设置存成预设，之后可以套用到别的版本。存的是整个 options.txt，会连同按键绑定一起复制。" />
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="预设" VerticalAlignment="Center" />
+                        <local:MyComboBox Grid.Column="1" x:Name="ComboPresets" />
+                        <TextBlock Grid.Row="1" Text="套用到" VerticalAlignment="Center" Margin="0,10,0,0" />
+                        <local:MyComboBox Grid.Row="1" Grid.Column="1" x:Name="ComboPresetTarget" Margin="0,10,0,0" />
+                        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,14,0,0">
+                            <local:MyButton x:Name="BtnPresetSave" Text=" 保存当前设置为预设" />
+                            <local:MyButton x:Name="BtnPresetApply" Text=" 套用" Margin="10,0,0,0" />
+                            <local:MyButton x:Name="BtnPresetDelete" Text=" 删除" Margin="10,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="LabPresetStatus" VerticalAlignment="Center" Margin="10,14,0,0" HorizontalAlignment="Right" Foreground="{DynamicResource ColorBrushGray2}" FontSize="12" />
+                    </Grid>
+                </StackPanel>
+            </local:MyCard>
             <local:MyCard Title="一键汉化（Mod / 整合包）" Margin="0,15,0,0">
                 <StackPanel Margin="25,42,25,17">
                     <TextBlock TextWrapping="Wrap" Text="扫描这个版本的 Mod，把英文文本翻成中文，生成一个汉化资源包并自动启用。装完整合包点一下就行。" />
