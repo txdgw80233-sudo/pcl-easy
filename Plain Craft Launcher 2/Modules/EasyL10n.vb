@@ -242,7 +242,7 @@ Public Module EasyL10n
             Dim o = JObject.Parse(reply)
             reply = o("choices")(0)("message")("content").ToString()
         Else
-            Dim baseUrl = If(String.IsNullOrWhiteSpace(ApiBase), "http://127.0.0.1:11434", ApiBase.TrimEnd("/"c))
+            Dim baseUrl = "http://127.0.0.1:11434"
             Dim payload As New JObject From {
                 {"model", If(String.IsNullOrWhiteSpace(Model), "qwen2.5:7b", Model)},
                 {"stream", False},
@@ -287,6 +287,9 @@ Public Module EasyL10n
             Using resp = c.SendAsync(req).GetAwaiter().GetResult()
                 Dim t = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult()
                 If Not resp.IsSuccessStatusCode Then
+                    If CInt(resp.StatusCode) = 401 Then
+                        Throw New Exception("API Key 无效或没填（401）。请到 版本设置 → 设置 → 一键汉化 里检查 Key，或把引擎改成 Ollama。")
+                    End If
                     Throw New Exception("HTTP " & CInt(resp.StatusCode) & "：" & If(t.Length > 320, t.Substring(0, 320), t))
                 End If
                 Return t
@@ -414,6 +417,67 @@ Public Module EasyL10n
                 Logger.Error(ex, "[L10N] 测试失败")
             End Try
         End Sub, "L10NTest")
+    End Sub
+
+
+
+    Public Function OllamaReady() As Boolean
+        Try
+            Using wc As New WebClient()
+                wc.Headers.Add("Accept", "application/json")
+                Dim s = wc.DownloadString("http://127.0.0.1:11434/api/tags")
+                Return Not String.IsNullOrEmpty(s)
+            End Using
+        Catch
+            Return False
+        End Try
+    End Function
+
+    Public Sub RunQuick()
+        Dim inst = McInstanceSelected
+        If inst Is Nothing Then
+            Hint("先在下面选一个版本，再点汉化")
+            Return
+        End If
+        Dim engine = Settings.Get(Of Integer)("EasyL10nEngine")
+        Dim key = Settings.Get(Of String)("EasyL10nApiKey")
+        If String.IsNullOrWhiteSpace(key) Then key = Environment.GetEnvironmentVariable("PCL_L10N_KEY")
+        Dim model = If(engine = 1, Settings.Get(Of String)("EasyL10nApiModel"), Settings.Get(Of String)("EasyL10nModel"))
+        If engine = 0 AndAlso Not OllamaReady() Then
+            MyMsgBox("没连上本机的 Ollama（127.0.0.1:11434），所以没法用本地模型翻译。" & vbCrLf & vbCrLf &
+                     "两个办法：" & vbCrLf & "1. 先装 Ollama 并拉一个模型（ollama pull qwen2.5:7b），再点一次；" & vbCrLf &
+                     "2. 改成 DeepSeek：启动 → 版本设置 → 设置 → 一键汉化，把引擎换成 DeepSeek 并填 API Key。", "Ollama 没启动")
+            Return
+        End If
+        If engine = 1 AndAlso String.IsNullOrWhiteSpace(key) Then
+            MyMsgBox("DeepSeek API 需要先填 API Key：" & vbCrLf & "启动 → 版本设置 → 设置 → 「一键汉化」卡片里填。" & vbCrLf & vbCrLf &
+                     "或者把引擎改成「本地模型（Ollama）」，免费但要先装 Ollama。", "还没配置 API Key")
+            Return
+        End If
+        Hint("正在汉化「" & inst.Name & "」……")
+        Dim instName = inst.Name
+        RunInNewThread(
+        Sub()
+            Try
+                Dim rep = RunL10n(inst, engine, Settings.Get(Of String)("EasyL10nApiBase"), key, model,
+                                  Settings.Get(Of Integer)("EasyL10nWorkers"),
+                                  Sub(m) RunInUi(Sub() Hint(m)))
+                RunInUi(Sub()
+                            Hint("汉化完成：" & rep.Keys & " 条，翻译 " & rep.Newly & " 条，失败 " & rep.Failed & " 条")
+                            MyMsgBox("「" & instName & "」的汉化包已生成并启用：" & vbCrLf & rep.PackPath & vbCrLf & vbCrLf &
+                                     "共 " & rep.Jars & " 个 Mod、" & rep.Keys & " 条文本，本次翻译 " & rep.Newly & " 条" &
+                                     If(rep.Failed > 0, "，失败 " & rep.Failed & " 条（再点一次重试）", "") & "。" & vbCrLf &
+                                     "进游戏就是中文；不想要就在 选项 → 资源包 里取消勾选。", "汉化完成")
+                        End Sub)
+            Catch ex As Exception
+                RunInUi(Sub()
+                            Hint("汉化失败：" & ex.Message)
+                            MyMsgBox("汉化失败：" & ex.Message & vbCrLf & vbCrLf &
+                                     If(engine = 0, "如果是连接失败，请确认 Ollama 正在运行，并且已经拉过模型。", "请检查 API Key、网络和余额。"),
+                                     "汉化失败", IsWarn:=True)
+                        End Sub)
+            End Try
+        End Sub, "EasyL10n")
     End Sub
 
 End Module

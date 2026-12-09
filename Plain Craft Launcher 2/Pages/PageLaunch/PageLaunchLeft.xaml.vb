@@ -638,6 +638,10 @@ Finish:
         EasyPack.ImportPack()
     End Sub
 
+    Private Sub BtnEasyL10n_Click() Handles BtnEasyL10n.Click
+        EasyL10n.RunQuick()
+    End Sub
+
     Private Sub BtnEasyLink_Click() Handles BtnEasyLink.Click
         Windows.EasyLinkWindow.ShowLink()
     End Sub
