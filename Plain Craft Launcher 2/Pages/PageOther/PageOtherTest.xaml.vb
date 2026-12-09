@@ -162,14 +162,14 @@ Public Class PageOtherTest
 
     '反射调用：这些窗口/模块在 XAML 编译的临时工程里不可见，只能在运行时按名字找
     Private Sub RunShared(TypeName As String, MethodName As String)
-        Dim T = Reflection.Assembly.GetExecutingAssembly().GetType("PCL." & TypeName)
+        Dim T = Reflection.Assembly.GetExecutingAssembly().GetType("PCL.Windows." & TypeName)
         If T Is Nothing Then Throw New Exception("找不到 " & TypeName)
         T.GetMethod(MethodName, Reflection.BindingFlags.Public Or Reflection.BindingFlags.Static).Invoke(Nothing, Nothing)
     End Sub
 
     Private Sub BtnAi_Click(sender As Object, e As MouseButtonEventArgs)
         Try
-            Dim T = Reflection.Assembly.GetExecutingAssembly().GetType("PCL.AiChat")
+            Dim T = Reflection.Assembly.GetExecutingAssembly().GetType("PCL.Windows.AiChat")
             If T Is Nothing Then Throw New Exception("找不到 AI 窗口")
             Dim W = CType(Activator.CreateInstance(T), System.Windows.Window)
             W.Show()
