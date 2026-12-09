@@ -362,7 +362,11 @@ Public Module EasyL10n
     Private Sub TryEnablePack(Instance As McInstance, packName As String)
         Dim optPath = Instance.PathIndie & "options.txt"
         Try
-            If Not File.Exists(optPath) Then Return
+            If Not File.Exists(optPath) Then
+                File.WriteAllText(optPath, "resourcePacks:[""file/" & packName & ".zip""]" & vbCrLf & "lang:zh_cn" & vbCrLf, New UTF8Encoding(False))
+                Logger.Info("[L10N] 实例还没有 options.txt，已新建并启用资源包")
+                Return
+            End If
             Dim lines = File.ReadAllLines(optPath, Encoding.UTF8).ToList()
             Dim entry = "file/" & packName & ".zip"
             Dim idx = lines.FindIndex(Function(l) l.StartsWith("resourcePacks:", StringComparison.Ordinal))
@@ -389,6 +393,27 @@ Public Module EasyL10n
         Catch ex As Exception
             Logger.Warn("汉化资源包自动启用失败（不影响生成）：" & ex.Message)
         End Try
+    End Sub
+
+
+    ' 自动化验证用：设置 PCL_L10N_TEST=实例名 后启动，后台跑一次汉化并写日志
+    Public Sub TestHook()
+        Dim name As String = Environment.GetEnvironmentVariable("PCL_L10N_TEST")
+        If String.IsNullOrEmpty(name) Then Return
+        Dim key As String = Environment.GetEnvironmentVariable("PCL_L10N_KEY")
+        RunInNewThread(
+        Sub()
+            Try
+                Logger.Info("[L10N] 测试开始，实例=" & name)
+                Dim inst As New McInstance(name)
+                Dim rep = RunL10n(inst, 1, "https://api.deepseek.com/v1", key, "deepseek-chat", 2,
+                                  Sub(m) Logger.Info("[L10N] " & m))
+                Logger.Info("[L10N] 完成：键 " & rep.Keys & "，新译 " & rep.Newly & "，失败 " & rep.Failed &
+                            "，用时 " & Math.Round(rep.Seconds) & "s，包=" & rep.PackPath)
+            Catch ex As Exception
+                Logger.Error(ex, "[L10N] 测试失败")
+            End Try
+        End Sub, "L10NTest")
     End Sub
 
 End Module
