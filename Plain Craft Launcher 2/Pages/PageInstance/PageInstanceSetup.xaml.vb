@@ -780,6 +780,17 @@ PreFin:
         Settings.Set("EasyL10nApiKey", TxtL10nKey.Text.Trim())
     End Sub
 
+    Private Sub BtnL10nHelp_Click(sender As Object, e As MouseButtonEventArgs)
+        MyMsgBox("模型 API 是模型厂商开放的调用接口，本启动器把英文文本发给它翻译。你需要一个自己的 API Key。" & vbCrLf & vbCrLf &
+                 "怎么获取（以 DeepSeek 为例）：" & vbCrLf &
+                 "1. 打开 platform.deepseek.com 注册并登录" & vbCrLf &
+                 "2. 左侧「API keys」→「创建 API key」，复制那串 sk- 开头的密钥" & vbCrLf &
+                 "3. 回到这里粘贴到「API Key」，模型名保持 deepseek-chat" & vbCrLf &
+                 "4. 在厂商页面充一点额度，用多少扣多少" & vbCrLf & vbCrLf &
+                 "费用说明：翻译产生的费用由模型厂商按用量收取，不是本启动器收取。启动器不收费、不抽成、没有充值入口；你的 Key 只保存在本机，不会上传给任何人。" & vbCrLf & vbCrLf &
+                 "不想花钱：翻译引擎选「本地 Ollama」，在你自己电脑上跑模型，零费用、数据不出本机（需要先装 Ollama 并拉一个模型，例如 qwen2.5:7b）。",
+                 "怎么获取模型 API Key", "知道了")
+    End Sub
     Private Sub BtnL10nStart_Click(sender As Object, e As MouseButtonEventArgs)
         If L10nBusy Then Hint("正在汉化，请稍等……") : Return
         Dim inst = PageInstanceLeft.Instance
