@@ -11,7 +11,7 @@ Public Module EasyCmds
     Public StudioHotkeyDisplay As String = ""
 
     ''' <summary>常见物品（key 为注册名，不含 minecraft:）</summary>
-    Public ReadOnly Items As String() = {
+    Private _items As String() = {
         "diamond_sword", "diamond_pickaxe", "diamond_axe", "diamond_shovel", "diamond_helmet", "diamond_chestplate",
         "diamond_leggings", "diamond_boots", "netherite_sword", "netherite_pickaxe", "netherite_chestplate",
         "iron_sword", "iron_pickaxe", "iron_helmet", "iron_chestplate", "bow", "crossbow", "arrow", "shield",
@@ -64,6 +64,58 @@ Public Module EasyCmds
         End Try
         Return "Ctrl+Alt+K"
     End Function
+
+    ''' <summary>从内置的全量物品表（items_zh.txt，取自游戏官方中文语言文件）加载物品名单。</summary>
+    Private Sub LoadFullItems()
+        Try
+            Dim Asm = Reflection.Assembly.GetExecutingAssembly()
+            Dim S As IO.Stream = Nothing
+            For Each N In Asm.GetManifestResourceNames()
+                If N.EndsWith("items_zh.txt", StringComparison.OrdinalIgnoreCase) Then
+                    S = Asm.GetManifestResourceStream(N)
+                    Exit For
+                End If
+            Next
+            If S Is Nothing Then
+                Logger.Info("指令工坊：未找到内置物品表，使用精简版")
+                Exit Sub
+            End If
+            Using S
+                Using R As New IO.StreamReader(S, Text.Encoding.UTF8)
+                    Dim D As New Dictionary(Of String, String)
+                    Do While Not R.EndOfStream
+                        Dim Line = R.ReadLine()
+                        If String.IsNullOrWhiteSpace(Line) Then Continue Do
+                        Dim Parts = Line.Split(ControlChars.Tab)
+                        If Parts.Length < 2 Then Continue Do
+                        Dim Idn = Parts(0).Trim(), Cn = Parts(1).Trim()
+                        If Idn = "" OrElse Cn = "" Then Continue Do
+                        D(Idn) = Cn
+                        If Not CnNames.ContainsKey(Idn) Then CnNames(Idn) = Cn
+                        If Not CnNamesBack.ContainsKey(Cn) Then CnNamesBack(Cn) = Idn
+                    Loop
+                    If D.Count = 0 Then Exit Sub
+                    Dim Lst As New List(Of String)(D.Keys)
+                    Lst.Sort(Function(A, B) String.Compare(CnDisplay(A), CnDisplay(B), StringComparison.CurrentCulture))
+                    _items = Lst.ToArray()
+                    Logger.Info("指令工坊：已加载物品 " & _items.Length & " 条")
+                End Using
+            End Using
+        Catch ex As Exception
+        End Try
+    End Sub
+
+    Private _itemsLoaded As Boolean
+
+    Public ReadOnly Property Items As String()
+        Get
+            If Not _itemsLoaded Then
+                _itemsLoaded = True
+                LoadFullItems()
+            End If
+            Return _items
+        End Get
+    End Property
 
     ''' <summary>注册名 → 中文名（指令工坊显示用，官方译名）</summary>
     Private ReadOnly CnNames As New Dictionary(Of String, String) From {

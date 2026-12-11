@@ -20,6 +20,9 @@ Namespace Windows
         Private ReadOnly LabStatus As New TextBlock
         Private ReadOnly LabFoot As New TextBlock
         Private ReadOnly LstCommands As New ListBox
+        Private ItemCombo As ComboBox
+        Private ItemSearch As TextBox
+        Private ItemAll As String() = EasyCmds.Items
         Private ReadOnly Fields As New Dictionary(Of String, Control)
         Private CurrentId As String = "give"
 
@@ -179,8 +182,12 @@ Namespace Windows
             Select Case Id
                 Case "give"
                     LabTitle.Text = "给予物品"
-                    LabDesc.Text = "给自己或别人发物品。"
+                    LabDesc.Text = "给自己或别人发物品。物品太多可以先在下面搜。"
+                    ItemAll = EasyCmds.Items
+                    ItemCombo = Nothing
+                    ItemSearch = Nothing
                     AddRow("目标", "target", "combo", {"@p", "@a", "@r", "@s"})
+                    AddRow("搜索物品（中文或 ID 可留空）", "itemsearch", "text", {""})
                     AddRow("物品", "item", "combo", EasyCmds.Items)
                     AddRow("数量", "count", "text", {"1"})
                 Case "effect"
@@ -249,12 +256,18 @@ Namespace Windows
                 For Each O As String In Options
                     Cb.Items.Add(If(Kind = "combo", EasyCmds.CnDisplay(O), O))
                 Next
+                If Key = "item" Then ItemCombo = Cb
                 If Cb.Items.Count > 0 Then Cb.Text = CStr(Cb.Items(0))
                 AddHandler Cb.SelectionChanged, Sub(s, e) UpdatePreview()
+                If Key = "item" Then ItemCombo = Cb
                 AddHandler Cb.LostFocus, Sub(s, e) UpdatePreview()
                 Ctrl = Cb
             Else
                 Dim Tb As New TextBox With {.Text = If(Options.Length > 0, Options(0), ""), .Padding = New Thickness(6, 3, 6, 3)}
+                If Key = "itemsearch" Then
+                    ItemSearch = Tb
+                    AddHandler Tb.TextChanged, Sub(s2, e2) FilterItems()
+                End If
                 AddHandler Tb.TextChanged, Sub(s, e) UpdatePreview()
                 Ctrl = Tb
             End If
@@ -276,6 +289,30 @@ Namespace Windows
             Next
             Return Result
         End Function
+
+        '按搜索词过滤物品下拉（中文名或 ID 包含即可），最多显示 300 条
+        Private Sub FilterItems()
+            If ItemCombo Is Nothing Then Return
+            Dim Q = If(ItemSearch Is Nothing, "", ItemSearch.Text.Trim())
+            Dim L As New List(Of String)
+            For Each Id In ItemAll
+                If Q = "" OrElse EasyCmds.CnDisplay(Id).Contains(Q) OrElse Id.Contains(Q) Then L.Add(Id)
+                If L.Count >= 300 Then Exit For
+            Next
+            Dim Cur = ItemCombo.Text
+            ItemCombo.Items.Clear()
+            For Each Id In L
+                ItemCombo.Items.Add(EasyCmds.CnDisplay(Id))
+            Next
+            If L.Count = 0 Then
+                ItemCombo.Text = ""
+            ElseIf Not L.Exists(Function(Id) EasyCmds.CnDisplay(Id) = Cur) Then
+                ItemCombo.Text = EasyCmds.CnDisplay(L(0))
+            Else
+                ItemCombo.Text = Cur
+            End If
+            UpdatePreview()
+        End Sub
 
         Private Sub UpdatePreview()
             Try

@@ -258,6 +258,7 @@
     <Compile Include="Modules\Minecraft\ModWatcher.vb" />
     <Compile Include="Modules\EasySkin.vb" />
     <Compile Include="Modules\EasyPack.vb" />
+    <EmbeddedResource Include="Modules\items_zh.txt" />
     <Compile Include="Modules\EasyL10n.vb" />
     <Compile Include="Modules\EasyPreset.vb" />
     <Compile Include="Modules\EasyWallpaper.vb" />
