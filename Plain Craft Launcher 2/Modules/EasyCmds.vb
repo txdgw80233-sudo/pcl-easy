@@ -8,6 +8,7 @@ Public Module EasyCmds
 
     Public Const StudioHotkeyText As String = "Ctrl+Alt+M"
     Public StudioHotkeyActual As String = ""
+    Public StudioHotkeyDisplay As String = ""
 
     ''' <summary>常见物品（key 为注册名，不含 minecraft:）</summary>
     Public ReadOnly Items As String() = {
@@ -46,31 +47,101 @@ Public Module EasyCmds
     Private Const WM_HOTKEY As Integer = &H312
     Private HotkeyId As Integer = &H4D43
     Private StudioHook As Interop.HwndSource
+    Private HotkeyHandle As IntPtr = IntPtr.Zero
+    Private HookAdded As Boolean = False
 
     <DllImport("user32.dll", SetLastError:=True)> Private Function RegisterHotKey(hWnd As IntPtr, id As Integer, fsModifiers As UInteger, vk As UInteger) As Boolean
     End Function
     <DllImport("user32.dll")> Private Function UnregisterHotKey(hWnd As IntPtr, id As Integer) As Boolean
     End Function
 
+    ' 当前设置的快捷键文本（默认 Ctrl+Alt+K）
+    Public Function HotkeySetting() As String
+        Try
+            Dim T = Settings.Get(Of String)("EasyStudioHotkey")
+            If Not String.IsNullOrWhiteSpace(T) Then Return T.Trim()
+        Catch
+        End Try
+        Return "Ctrl+Alt+K"
+    End Function
+
+    ' 解析 Ctrl+Alt+K / Alt+M / F8 这类文本；失败返回 False
+    Private Function ParseHotkey(Text As String, ByRef Mods As UInteger, ByRef Vk As UInteger, ByRef Display As String) As Boolean
+        Mods = 0UI : Vk = 0UI : Display = ""
+        If String.IsNullOrWhiteSpace(Text) Then Return False
+        Dim Parts = Text.Split("+"c)
+        Dim KeyPart As String = Parts(Parts.Length - 1).Trim()
+        For I = 0 To Parts.Length - 2
+            Select Case Parts(I).Trim().ToLowerInvariant()
+                Case "ctrl", "control" : Mods = Mods Or MOD_CONTROL
+                Case "alt" : Mods = Mods Or MOD_ALT
+                Case "shift" : Mods = Mods Or MOD_SHIFT
+                Case Else : Return False
+            End Select
+        Next
+        Dim Name As String = ""
+        If KeyPart.Length = 1 Then
+            Dim C = Char.ToUpperInvariant(KeyPart(0))
+            If (C >= "A"c AndAlso C <= "Z"c) Then Vk = CUInt(AscW(C)) : Name = C
+            If (C >= "0"c AndAlso C <= "9"c) Then Vk = CUInt(AscW(C)) : Name = C
+        ElseIf KeyPart.ToUpperInvariant().StartsWith("F") AndAlso IsNumeric(KeyPart.Substring(1)) Then
+            Dim N = Integer.Parse(KeyPart.Substring(1))
+            If N >= 1 AndAlso N <= 12 Then Vk = CUInt(&H70 + N - 1) : Name = "F" & N
+        ElseIf KeyPart.ToUpperInvariant() = "SPACE" Then
+            Vk = &H20UI : Name = "Space"
+        End If
+        If Vk = 0UI Then Return False
+        Dim Prefix As String = ""
+        If (Mods And MOD_CONTROL) <> 0 Then Prefix &= "Ctrl+"
+        If (Mods And MOD_ALT) <> 0 Then Prefix &= "Alt+"
+        If (Mods And MOD_SHIFT) <> 0 Then Prefix &= "Shift+"
+        Display = Prefix & Name
+        Return True
+    End Function
+
+    ' 注册（或重新注册）全局热键
+    Public Function ApplyHotkey(Text As String, Optional Silent As Boolean = False) As Boolean
+        Try
+            If HotkeyHandle = IntPtr.Zero Then Return False
+            UnregisterHotKey(HotkeyHandle, HotkeyId)
+            Dim Mods As UInteger, Vk As UInteger, Display As String
+            If Not ParseHotkey(Text, Mods, Vk, Display) Then
+                If Not Silent Then Hint("快捷键格式不对，例如 Ctrl+Alt+K、Alt+M、F8", HintType.Red)
+                Return False
+            End If
+            If RegisterHotKey(HotkeyHandle, HotkeyId, Mods, Vk) Then
+                StudioHotkeyActual = Display
+                StudioHotkeyDisplay = Display
+                Logger.Info("[指令] 已注册全局热键 " & Display)
+                Return True
+            End If
+            If Not Silent Then Hint("这个快捷键被别的程序占用了，换一个试试", HintType.Red)
+            Logger.Warn("[指令] 热键注册失败：" & Text)
+            Return False
+        Catch ex As Exception
+            Logger.Warn("[指令] 热键注册异常：" & ex.Message)
+            Return False
+        End Try
+    End Function
+
     Public Sub RegisterStudioHotkey(Owner As System.Windows.Window)
         Try
             Dim Helper As New Interop.WindowInteropHelper(Owner)
-            Dim Handle = Helper.Handle
-            StudioHook = Interop.HwndSource.FromHwnd(Handle)
+            HotkeyHandle = Helper.Handle
+            StudioHook = Interop.HwndSource.FromHwnd(HotkeyHandle)
             If StudioHook Is Nothing Then
                 Logger.Warn("[指令] 主窗口句柄不可用，热键未注册")
                 Return
             End If
-            StudioHook.AddHook(AddressOf StudioWndProc)
-            Dim Candidates As String()() = {
-                New String() {"Ctrl+Alt+M", (MOD_CONTROL Or MOD_ALT).ToString(), &H4D.ToString()},
-                New String() {"Ctrl+Alt+K", (MOD_CONTROL Or MOD_ALT).ToString(), &H4B.ToString()},
-                New String() {"Ctrl+Shift+M", (MOD_CONTROL Or MOD_SHIFT).ToString(), &H4D.ToString()},
-                New String() {"Alt+M", MOD_ALT.ToString(), &H4D.ToString()}}
-            For Each C As String() In Candidates
-                If RegisterHotKey(Handle, HotkeyId, CUInt(C(1)), CUInt(C(2))) Then
-                    StudioHotkeyActual = C(0)
-                    Logger.Info("[指令] 已注册全局热键 " & C(0))
+            If Not HookAdded Then
+                StudioHook.AddHook(AddressOf StudioWndProc)
+                HookAdded = True
+            End If
+            If ApplyHotkey(HotkeySetting(), True) Then Return
+            Dim Candidates As String() = {"Ctrl+Alt+K", "Ctrl+Alt+M", "Alt+M", "F8"}
+            For Each C In Candidates
+                If ApplyHotkey(C, True) Then
+                    Hint("你设置的快捷键被占用，暂时用 " & C & "；可在指令工坊里改", HintType.Blue, Log:=False)
                     Return
                 End If
             Next

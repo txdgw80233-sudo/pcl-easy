@@ -142,6 +142,7 @@ Public Class Settings
         New Setting("EasyThemeSat", -1),
         New Setting("EasyDarkMode", False, OnChanged:=AddressOf EasySkin.OnDarkChanged),
         New Setting("EasyWallpaperMode", 0),
+        New Setting("EasyStudioHotkey", "Ctrl+Alt+K"),
         New Setting("EasyL10nEngine", 0),
         New Setting("EasyL10nModel", "qwen2.5:7b"),
         New Setting("EasyL10nApiBase", "https://api.deepseek.com/v1"),

@@ -733,6 +733,7 @@
     <Compile Include="Modules\EasyDiag.vb" />
     <Compile Include="Windows\CommandStudio.vb" />
     <Compile Include="Windows\EasyLinkWindow.vb" />
+    <Compile Include="Windows\EasyHotkeyWindow.vb" />
     <Compile Include="Modules\EasyAi.vb" />
     <Compile Include="Modules\EasyAiRules.vb" />
     <Compile Include="Modules\EasyAiKb.vb" />

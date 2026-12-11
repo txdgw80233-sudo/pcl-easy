@@ -18,6 +18,7 @@ Namespace Windows
         Private ReadOnly PanForm As New StackPanel
         Private ReadOnly TxtPreview As New TextBox
         Private ReadOnly LabStatus As New TextBlock
+        Private ReadOnly LabFoot As New TextBlock
         Private ReadOnly LstCommands As New ListBox
         Private ReadOnly Fields As New Dictionary(Of String, Control)
         Private CurrentId As String = "give"
@@ -32,7 +33,7 @@ Namespace Windows
 
         Public Sub New()
             Title = "指令工坊"
-            Width = 720
+            Width = 640
             Height = 560
             Topmost = True
             ShowInTaskbar = False
@@ -77,9 +78,12 @@ Namespace Windows
             Dim Head As New StackPanel With {.Orientation = Orientation.Horizontal, .Margin = New Thickness(0, 0, 0, 10)}
             Dim LabName As New TextBlock With {.Text = "指令工坊", .FontSize = 20, .FontWeight = FontWeights.Bold}
             LabVersion.Foreground = New SolidColorBrush(Color.FromRgb(&H2B, &H6C, &HD8))
-            LabVersion.Margin = New Thickness(14, 6, 0, 0)
+            LabVersion.Margin = New Thickness(14, 7, 0, 0)
             Head.Children.Add(LabName)
             Head.Children.Add(LabVersion)
+            Dim BtnHotkey As New Button With {.Content = "设置快捷键", .Height = 26, .Padding = New Thickness(10, 0, 10, 0), .Margin = New Thickness(14, 3, 0, 0), .VerticalAlignment = VerticalAlignment.Top}
+            AddHandler BtnHotkey.Click, AddressOf HotkeyClick
+            Head.Children.Add(BtnHotkey)
             Grid.SetRow(Head, 0)
             Root.Children.Add(Head)
 
@@ -159,11 +163,12 @@ Namespace Windows
             LabStatus.TextWrapping = TextWrapping.Wrap
             Right.Children.Add(LabStatus)
 
-            Dim Foot As New TextBlock With {.Text = "热键 " & If(EasyCmds.StudioHotkeyActual = "", EasyCmds.StudioHotkeyText, EasyCmds.StudioHotkeyActual) & " 可随时呼出/收起。独占全屏（F11）下窗口会被游戏盖住，建议用窗口化或无边框。", .Foreground = New SolidColorBrush(Color.FromRgb(&H88, &H88, &H88)), .TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(0, 10, 0, 0)}
-            Grid.SetRow(Foot, 2)
-            Root.Children.Add(Foot)
+            RefreshFoot()
+            Grid.SetRow(LabFoot, 2)
+            Root.Children.Add(LabFoot)
 
             Content = Root
+            AddHandler Loaded, AddressOf StudioLoaded
             LstCommands.SelectedIndex = 0
         End Sub
 
@@ -281,6 +286,40 @@ Namespace Windows
             End Try
         End Sub
 
-    End Class
+    
+        Private Sub RefreshFoot()
+            LabFoot.Text = "热键 " & If(EasyCmds.StudioHotkeyDisplay <> "", EasyCmds.StudioHotkeyDisplay, EasyCmds.HotkeySetting()) &
+                " 可随时呼出/收起（点右上角可改）。独占全屏（F11）下窗口会被游戏盖住，建议用窗口化或无边框。"
+            LabFoot.Foreground = New SolidColorBrush(Color.FromRgb(&H88, &H88, &H88))
+            LabFoot.TextWrapping = TextWrapping.Wrap
+            LabFoot.Margin = New Thickness(0, 10, 0, 0)
+        End Sub
+
+        Private Sub HotkeyClick(sender As Object, e As RoutedEventArgs)
+            Try
+                Dim W As New EasyHotkeyWindow With {.Owner = Me}
+                W.ShowDialog()
+                RefreshFoot()
+            Catch ex As Exception
+                Logger.Warn("[指令] 打开快捷键设置失败：" & ex.Message)
+                Hint("打开快捷键设置失败：" & ex.Message, HintType.Red)
+            End Try
+        End Sub
+
+        Private Sub ClampToScreen()
+            Try
+                Dim Area = SystemParameters.WorkArea
+                If Left + Width > Area.Right Then Left = Math.Max(Area.Left, Area.Right - Width - 8)
+                If Top + Height > Area.Bottom Then Top = Math.Max(Area.Top, Area.Bottom - Height - 8)
+                If Left < Area.Left Then Left = Area.Left + 8
+                If Top < Area.Top Then Top = Area.Top + 8
+            Catch
+            End Try
+        End Sub
+
+        Private Sub StudioLoaded(sender As Object, e As RoutedEventArgs)
+            ClampToScreen()
+        End Sub
+End Class
 
 End Namespace
