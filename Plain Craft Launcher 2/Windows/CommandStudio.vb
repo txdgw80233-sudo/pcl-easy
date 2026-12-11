@@ -247,9 +247,9 @@ Namespace Windows
             If Kind = "combo" Then
                 Dim Cb As New ComboBox With {.IsEditable = True, .Padding = New Thickness(6, 3, 6, 3)}
                 For Each O As String In Options
-                    Cb.Items.Add(O)
+                    Cb.Items.Add(If(Kind = "combo", EasyCmds.CnDisplay(O), O))
                 Next
-                If Cb.Items.Count > 0 Then Cb.Text = Options(0)
+                If Cb.Items.Count > 0 Then Cb.Text = CStr(Cb.Items(0))
                 AddHandler Cb.SelectionChanged, Sub(s, e) UpdatePreview()
                 AddHandler Cb.LostFocus, Sub(s, e) UpdatePreview()
                 Ctrl = Cb

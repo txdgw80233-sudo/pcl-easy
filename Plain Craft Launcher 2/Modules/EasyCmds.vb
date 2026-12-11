@@ -65,6 +65,82 @@ Public Module EasyCmds
         Return "Ctrl+Alt+K"
     End Function
 
+    ''' <summary>注册名 → 中文名（指令工坊显示用，官方译名）</summary>
+    Private ReadOnly CnNames As New Dictionary(Of String, String) From {
+        {"diamond_sword", "钻石剑"}, {"diamond_pickaxe", "钻石镐"}, {"diamond_axe", "钻石斧"},
+        {"diamond_shovel", "钻石锹"}, {"diamond_helmet", "钻石头盔"}, {"diamond_chestplate", "钻石胸甲"},
+        {"diamond_leggings", "钻石护腿"}, {"diamond_boots", "钻石靴子"}, {"netherite_sword", "下界合金剑"},
+        {"netherite_pickaxe", "下界合金镐"}, {"netherite_chestplate", "下界合金胸甲"}, {"iron_sword", "铁剑"},
+        {"iron_pickaxe", "铁镐"}, {"iron_helmet", "铁头盔"}, {"iron_chestplate", "铁胸甲"}, {"bow", "弓"},
+        {"crossbow", "弩"}, {"arrow", "箭"}, {"shield", "盾牌"}, {"golden_apple", "金苹果"},
+        {"enchanted_golden_apple", "附魔金苹果"}, {"bread", "面包"}, {"cooked_beef", "牛排"},
+        {"ender_pearl", "末影珍珠"}, {"ender_eye", "末影之眼"}, {"torch", "火把"}, {"oak_planks", "橡木木板"},
+        {"cobblestone", "圆石"}, {"dirt", "泥土"}, {"stone", "石头"}, {"glass", "玻璃"}, {"oak_log", "橡木原木"},
+        {"coal", "煤炭"}, {"iron_ingot", "铁锭"}, {"gold_ingot", "金锭"}, {"diamond", "钻石"},
+        {"netherite_ingot", "下界合金锭"}, {"emerald", "绿宝石"}, {"redstone", "红石"}, {"lapis_lazuli", "青金石"},
+        {"stick", "木棍"}, {"crafting_table", "工作台"}, {"furnace", "熔炉"}, {"chest", "箱子"}, {"hopper", "漏斗"},
+        {"anvil", "铁砧"}, {"enchanting_table", "附魔台"}, {"beacon", "信标"}, {"tnt", "TNT 炸药"},
+        {"water_bucket", "水桶"},
+        {"speed", "速度"}, {"slowness", "缓慢"}, {"haste", "急迫"}, {"mining_fatigue", "挖掘疲劳"},
+        {"strength", "力量"}, {"instant_health", "瞬间治疗"}, {"instant_damage", "瞬间伤害"},
+        {"jump_boost", "跳跃提升"}, {"nausea", "反胃"}, {"regeneration", "生命恢复"}, {"resistance", "抗性提升"},
+        {"fire_resistance", "抗火"}, {"water_breathing", "水下呼吸"}, {"invisibility", "隐身"},
+        {"blindness", "失明"}, {"night_vision", "夜视"}, {"hunger", "饥饿"}, {"weakness", "虚弱"},
+        {"poison", "中毒"}, {"wither", "凋零"}, {"health_boost", "生命提升"}, {"absorption", "伤害吸收"},
+        {"saturation", "饱和"}, {"glowing", "发光"}, {"levitation", "飘浮"}, {"slow_falling", "缓降"},
+        {"luck", "幸运"},
+        {"zombie", "僵尸"}, {"skeleton", "骷髅"}, {"creeper", "苦力怕"}, {"spider", "蜘蛛"},
+        {"enderman", "末影人"}, {"witch", "女巫"}, {"slime", "史莱姆"}, {"blaze", "烈焰人"}, {"ghast", "恶魂"},
+        {"pig", "猪"}, {"cow", "牛"}, {"sheep", "羊"}, {"chicken", "鸡"}, {"horse", "马"}, {"wolf", "狼"},
+        {"cat", "猫"}, {"villager", "村民"}, {"iron_golem", "铁傀儡"}, {"item", "掉落物"},
+        {"armor_stand", "盔甲架"}, {"boat", "船"}, {"minecart", "矿车"}, {"lightning_bolt", "闪电"},
+        {"fireball", "火球"},
+        {"village", "村庄"}, {"desert_pyramid", "沙漠神殿"}, {"jungle_temple", "丛林神庙"},
+        {"stronghold", "要塞"}, {"monument", "海底神殿"}, {"mansion", "林地府邸"}, {"mineshaft", "废弃矿井"},
+        {"fortress", "下界要塞"}, {"bastion_remnant", "堡垒遗迹"}, {"end_city", "末地城"}, {"shipwreck", "沉船"},
+        {"ruined_portal", "废弃传送门"}, {"ocean_ruin", "海底废墟"}, {"buried_treasure", "埋藏的宝藏"},
+        {"keepInventory", "死亡不掉落"}, {"doDaylightCycle", "昼夜循环"}, {"doWeatherCycle", "天气循环"},
+        {"doMobSpawning", "生物自然生成"}, {"mobGriefing", "生物破坏方块"}, {"doFireTick", "火焰蔓延"},
+        {"showCoordinates", "显示坐标"}, {"naturalRegeneration", "自然回血"},
+        {"doImmediateRespawn", "立即重生"}, {"spawnRadius", "出生点范围"}, {"randomTickSpeed", "随机刻速度"},
+        {"commandBlockOutput", "命令方块输出"}, {"sendCommandFeedback", "命令执行反馈"}, {"fallDamage", "摔落伤害"},
+        {"survival", "生存"}, {"creative", "创造"}, {"adventure", "冒险"}, {"spectator", "旁观"},
+        {"peaceful", "和平"}, {"easy", "简单"}, {"normal", "普通"}, {"hard", "困难"},
+        {"day", "白天"}, {"noon", "正午"}, {"night", "夜晚"}, {"midnight", "午夜"},
+        {"clear", "晴天"}, {"rain", "下雨"}, {"thunder", "雷暴"},
+        {"structure", "结构"}, {"biome", "生物群系"},
+        {"true", "开"}, {"false", "关"}}
+
+    Private ReadOnly CnNamesBack As Dictionary(Of String, String) = BuildCnBack()
+
+    Private Function BuildCnBack() As Dictionary(Of String, String)
+        Dim D As New Dictionary(Of String, String)
+        For Each Pair In CnNames
+            If Not D.ContainsKey(Pair.Value) Then D(Pair.Value) = Pair.Key
+        Next
+        Return D
+    End Function
+
+    ''' <summary>把注册名转成中文显示名；没有对应项时原样返回。</summary>
+    Public Function CnDisplay(Id As String) As String
+        If String.IsNullOrEmpty(Id) Then Return Id
+        Dim Cn As String = Nothing
+        If CnNames.TryGetValue(Id, Cn) Then Return Cn
+        Return Id
+    End Function
+
+    ''' <summary>把界面上的中文（或“中文（id）”）还原成注册名。</summary>
+    Public Function RawId(Text As String) As String
+        If String.IsNullOrEmpty(Text) Then Return Text
+        Dim T = Text.Trim()
+        Dim I = T.LastIndexOf("（"c)
+        If I >= 0 AndAlso T.EndsWith("）") Then Return T.Substring(I + 1, T.Length - I - 2).Trim()
+        Dim Id As String = Nothing
+        If CnNamesBack.TryGetValue(T, Id) Then Return Id
+        Return T
+    End Function
+
+
     ' 解析 Ctrl+Alt+K / Alt+M / F8 这类文本；失败返回 False
     Private Function ParseHotkey(Text As String, ByRef Mods As UInteger, ByRef Vk As UInteger, ByRef Display As String) As Boolean
         Mods = 0UI : Vk = 0UI : Display = ""
@@ -202,11 +278,11 @@ Public Module EasyCmds
         Dim Ver = CurrentVersion()
         Select Case Id
             Case "give"
-                Dim Item = GetP(Params, "item", "diamond_sword")
+                Dim Item = RawId(GetP(Params, "item", "diamond_sword"))
                 Dim Count = GetP(Params, "count", "1")
                 Return "give " & Target & " minecraft:" & Item & " " & Count
             Case "effect"
-                Dim Eff = GetP(Params, "effect", "speed")
+                Dim Eff = RawId(GetP(Params, "effect", "speed"))
                 Dim Sec = GetP(Params, "seconds", "60")
                 Dim Amp = GetP(Params, "amplifier", "0")
                 If VersionAtLeast(Ver, "1.13") Then
@@ -215,27 +291,27 @@ Public Module EasyCmds
                     Return "effect " & Target & " " & Eff & " " & Sec & " " & Amp
                 End If
             Case "gamemode"
-                Return "gamemode " & GetP(Params, "mode", "creative") & " " & Target
+                Return "gamemode " & RawId(GetP(Params, "mode", "creative")) & " " & Target
             Case "difficulty"
-                Return "difficulty " & GetP(Params, "difficulty", "peaceful")
+                Return "difficulty " & RawId(GetP(Params, "difficulty", "peaceful"))
             Case "tp"
                 Return "tp " & Target & " " & GetP(Params, "x", "~") & " " & GetP(Params, "y", "~") & " " & GetP(Params, "z", "~")
             Case "time"
-                Return "time set " & GetP(Params, "time", "day")
+                Return "time set " & RawId(GetP(Params, "time", "day"))
             Case "weather"
-                Dim W = GetP(Params, "weather", "clear")
+                Dim W = RawId(GetP(Params, "weather", "clear"))
                 Dim D = GetP(Params, "duration", "")
                 If D = "" Then Return "weather " & W
                 Return "weather " & W & " " & D
             Case "gamerule"
-                Return "gamerule " & GetP(Params, "rule", "keepInventory") & " " & GetP(Params, "value", "true")
+                Return "gamerule " & RawId(GetP(Params, "rule", "keepInventory")) & " " & RawId(GetP(Params, "value", "true"))
             Case "summon"
-                Dim E = GetP(Params, "entity", "zombie")
+                Dim E = RawId(GetP(Params, "entity", "zombie"))
                 Return "summon minecraft:" & E & " " & GetP(Params, "x", "~") & " " & GetP(Params, "y", "~") & " " & GetP(Params, "z", "~")
             Case "locate"
-                Dim Kind = GetP(Params, "kind", "structure")
+                Dim Kind = RawId(GetP(Params, "kind", "structure"))
                 If Kind = "biome" AndAlso Not VersionAtLeast(Ver, "1.19") Then Kind = "structure"
-                Return "locate " & Kind & " " & GetP(Params, "id", "village")
+                Return "locate " & Kind & " " & RawId(GetP(Params, "id", "village"))
             Case Else
                 Return ""
         End Select
