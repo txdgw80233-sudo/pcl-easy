@@ -74,8 +74,8 @@ Namespace Windows
 
             Me.Content = root
 
-            AddHandler wheelHost.MouseLeftButtonDown, AddressOf WheelDown
-            AddHandler wheelHost.MouseMove, Sub(s, e)
+            AddHandler Me.PreviewMouseLeftButtonDown, AddressOf WheelDown
+            AddHandler Me.PreviewMouseMove, Sub(s, e)
                                                 If e.LeftButton = MouseButtonState.Pressed Then WheelDown(s, e)
                                             End Sub
             AddHandler ok.Click,
@@ -146,6 +146,7 @@ Namespace Windows
             Dim dy As Double = pos.Y - WheelSize / 2
             Dim dist As Double = Math.Sqrt(dx * dx + dy * dy)
             If dist < 6 Then dist = 6
+            If dist > WheelRadius + 10 Then Return
             Dim ang As Double = Math.Atan2(dy, dx) * 180 / Math.PI + 90
             If ang < 0 Then ang += 360
             CurHue = CInt(Math.Round(ang)) Mod 360
