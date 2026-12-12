@@ -94,13 +94,12 @@ Public Module EasySkin
     ''' 应用界面风格。不传参数时读取设置里的值。
     ''' </summary>
     Public Sub Apply(Optional Style As Integer = -1)
-        If Style < 0 Then
-            Try
-                Style = Settings.Get(Of Integer)("EasyUiStyle")
-            Catch
-                Style = StyleDefault
-            End Try
-        End If
+        '只保留默认风格：Windows 11 / iOS 玻璃 已移除
+        Try
+            If Settings.Get(Of Integer)("EasyUiStyle") <> StyleDefault Then Settings.Set("EasyUiStyle", StyleDefault)
+        Catch
+        End Try
+        Style = StyleDefault
         StyleNow = Style
         '先按风格换一套配色，再由 ApplySurface 覆盖表面
         Select Case Style

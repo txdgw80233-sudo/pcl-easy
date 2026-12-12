@@ -38,24 +38,6 @@
                             <local:MySlider local:SettingService.Key="UiLauncherLight" 
                                             Grid.Row="2" Grid.Column="4" x:Name="SliderLauncherLight" Visibility="Collapsed" MaxValue="40" ValueByKey="5" Margin="0,10,0,0" />
                         </Grid>
-                        <Grid x:Name="PanLauncherTheme" Height="Auto" Margin="0,0,0,7">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" SharedSizeGroup="Name1" />
-                                <ColumnDefinition />
-                                <ColumnDefinition />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="界面风格" Margin="0,0,20,0" />
-                            <local:MyRadioBox Grid.Column="1" x:Name="RadioSkin0" Text="默认" Changed="RadioSkin_Changed" />
-                            <local:MyRadioBox Grid.Column="2" x:Name="RadioSkin1" Text="Windows 11" Changed="RadioSkin_Changed" />
-                            <local:MyRadioBox Grid.Column="3" x:Name="RadioSkin2" Text="iOS 玻璃" Changed="RadioSkin_Changed" />
-                            <TextBlock Grid.Row="1" Grid.ColumnSpan="4" FontSize="12" Opacity="0.75" TextWrapping="Wrap" Margin="0,6,0,0"
-                                       Text="Windows 11：浅色、方角、毛玻璃（Mica）背景；iOS 玻璃：半透明卡片、大圆角、亚克力模糊。切换后立即生效，并会记住。" />
-                        </Grid>
                         <Grid x:Name="PanThemeColor" Height="Auto" Margin="0,0,0,7">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="Name1" />

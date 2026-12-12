@@ -4,22 +4,8 @@
         '重复加载部分
         PanBack.ScrollToHome()
         ThemeCheckAll(True)
-        UpdateSkinRadios()
         BuildThemeSwatches()
         SyncWallpaperRadios()
-        If ThemeDontClick <> 0 Then
-            Dim NewText As String = Nothing
-            Select Case ThemeDontClick
-                Case 1
-                    NewText = "眼瞎白"
-                Case 2
-                    NewText = "真·滑稽彩"
-            End Select
-            For Each Control In PanLauncherTheme.Children
-                If (TypeOf Control Is MyRadioBox) AndAlso CType(Control, MyRadioBox).IsEnabled Then CType(Control, MyRadioBox).Text = NewText
-            Next
-        End If
-
         AniControlEnabled += 1
         Refresh() '#4826
         AniControlEnabled -= 1
@@ -651,30 +637,7 @@ Refresh:
         Next
     End Sub
 
-    Private Sub UpdateSkinRadios()
-        SkinUiUpdating = True
-        Try
-            Dim Style = EasySkin.StyleNow
-            RadioSkin0.Checked = Style = 0
-            RadioSkin1.Checked = Style = 1
-            RadioSkin2.Checked = Style = 2
-        Finally
-            SkinUiUpdating = False
-        End Try
-    End Sub
 
-    Private Sub RadioSkin_Changed(sender As Object, e As RouteEventArgs)
-        If SkinUiUpdating Then Return
-        Dim Radio = CType(sender, MyRadioBox)
-        If Not Radio.Checked Then Return
-        Dim Style As Integer = 0
-        If Radio Is RadioSkin1 Then Style = 1
-        If Radio Is RadioSkin2 Then Style = 2
-        Settings.Set("EasyUiStyle", Style)
-        EasySkin.Apply(Style)
-        UpdateSkinRadios()
-        UpdateThemeSwatchSelection()
-    End Sub
 
     Private Sub SyncThemeControls()
         SkinUiUpdating = True
