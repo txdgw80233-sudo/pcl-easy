@@ -54,7 +54,7 @@
                             <TextBlock VerticalAlignment="Center" HorizontalAlignment="Left" Text="深色模式" Margin="0,0,20,0" />
                             <local:MyCheckBox Grid.Column="1" x:Name="CheckDarkMode" Text="深色模式（晚上用，整套界面变暗，不刺眼）" Height="22" Margin="-1,0,0,0" />
                         </Grid>
-                        <Grid x:Name="PanCustomColor" Height="Auto" Margin="0,0,0,7">
+                        <Grid x:Name="PanCustomColor" Height="Auto" Margin="0,0,0,7" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="Name1" />
                                 <ColumnDefinition />

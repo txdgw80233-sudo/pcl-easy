@@ -1,157 +1,167 @@
-﻿Imports System.Windows
+Imports System.Windows
 Imports System.Windows.Controls
+Imports System.Windows.Input
 Imports System.Windows.Media
+Imports System.Windows.Shapes
 
 Namespace Windows
-    ''' <summary>自定义主题色：RGB 三个滑条 + 实时预览。</summary>
+    ''' <summary>自定义主题色：色相转盘 + 饱和度圈，点哪选哪。</summary>
     Public Class EasyColorWindow
         Inherits Window
 
-        Public Property ResultColor As Color = Colors.RoyalBlue
+        Public Property ResultHue As Integer = 210
+        Public Property ResultSat As Integer = 85
         Public Property Confirmed As Boolean = False
 
-        Private ReadOnly Sr As New Slider
-        Private ReadOnly Sg As New Slider
-        Private ReadOnly Sb As New Slider
-        Private ReadOnly Lr As New TextBlock
-        Private ReadOnly Lg As New TextBlock
-        Private ReadOnly Lb As New TextBlock
+        Private Const WheelSize As Double = 220
+        Private Const WheelRadius As Double = 104
+
+        Private ReadOnly HueCanvas As New Canvas With {.Width = WheelSize, .Height = WheelSize}
+        Private ReadOnly Marker As New Ellipse With {.Width = 16, .Height = 16, .Stroke = Brushes.White, .StrokeThickness = 3, .IsHitTestVisible = False}
         Private ReadOnly Preview As New Border
         Private ReadOnly HexText As New TextBlock
+        Private ReadOnly TipText As New TextBlock
 
-        Public Sub New(Initial As Color)
+        Private CurHue As Integer
+        Private CurSat As Integer
+
+        Public Sub New(InitialHue As Integer, InitialSat As Integer)
             Me.Title = "自定义主题色"
-            Me.Width = 400
-            Me.Height = 340
+            Me.Width = 380
+            Me.Height = 470
             Me.WindowStartupLocation = WindowStartupLocation.CenterOwner
             Me.ResizeMode = ResizeMode.NoResize
             Me.ShowInTaskbar = False
-            ResultColor = Initial
+            Me.SetResourceReference(Window.BackgroundProperty, "ColorBrushDialog")
 
-            Dim root As New Grid With {.Margin = New Thickness(22, 18, 22, 16)}
-            For i = 0 To 5
-                root.RowDefinitions.Add(New RowDefinition With {.Height = GridLength.Auto})
-            Next
-            root.RowDefinitions.Add(New RowDefinition With {.Height = New GridLength(1, GridUnitType.Star)})
+            CurHue = Math.Max(0, Math.Min(359, InitialHue))
+            CurSat = Math.Max(0, Math.Min(100, InitialSat))
 
-            Dim tip As New TextBlock With {.Text = "拖动 R / G / B 滑条，右边是实际效果。确定后整套界面都会换成这个颜色。", .TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(0, 0, 0, 12)}
-            tip.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray2")
-            Grid.SetRow(tip, 0)
-            root.Children.Add(tip)
+            Dim root As New StackPanel With {.Margin = New Thickness(24, 16, 24, 16)}
 
-            Dim panel As New StackPanel
-            Grid.SetRow(panel, 1)
-            root.Children.Add(panel)
-            panel.Children.Add(MakeRow("红 R", Sr, Lr))
-            panel.Children.Add(MakeRow("绿 G", Sg, Lg))
-            panel.Children.Add(MakeRow("蓝 B", Sb, Lb))
+            TipText.Text = "在转盘上点一下：角度选颜色，离圆心越远颜色越浓。确定后整套界面都会换成这个颜色。"
+            TipText.TextWrapping = TextWrapping.Wrap
+            TipText.Margin = New Thickness(0, 0, 0, 10)
+            TipText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray2")
+            root.Children.Add(TipText)
 
-            Preview.Height = 56
+            Dim wheelHost As New Grid With {.HorizontalAlignment = HorizontalAlignment.Center, .Width = WheelSize, .Height = WheelSize, .Cursor = Cursors.Hand, .Background = Brushes.Transparent}
+            BuildWheel()
+            wheelHost.Children.Add(HueCanvas)
+            wheelHost.Children.Add(Marker)
+            root.Children.Add(wheelHost)
+
+            Preview.Height = 46
             Preview.CornerRadius = New CornerRadius(8)
-            Preview.Margin = New Thickness(0, 10, 0, 6)
+            Preview.Margin = New Thickness(0, 12, 0, 6)
             Preview.BorderThickness = New Thickness(1)
             Preview.SetResourceReference(Border.BorderBrushProperty, "ColorBrushGray5")
-            Grid.SetRow(Preview, 2)
             root.Children.Add(Preview)
 
             HexText.FontFamily = New FontFamily("Consolas")
             HexText.FontSize = 13
-            HexText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray2")
             HexText.HorizontalAlignment = HorizontalAlignment.Center
-            HexText.Margin = New Thickness(0, 0, 0, 8)
-            Grid.SetRow(HexText, 3)
+            HexText.Margin = New Thickness(0, 0, 0, 10)
+            HexText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrushGray2")
             root.Children.Add(HexText)
 
-            Dim btns As New StackPanel With {.Orientation = Orientation.Horizontal, .HorizontalAlignment = HorizontalAlignment.Right, .Margin = New Thickness(0, 6, 0, 0)}
-            Grid.SetRow(btns, 4)
-            root.Children.Add(btns)
-            Dim ok As New Button With {.Content = "确定", .Width = 80, .Height = 32, .Margin = New Thickness(0, 0, 8, 0), .IsDefault = True}
-            Dim cancel As New Button With {.Content = "取消", .Width = 80, .Height = 32, .IsCancel = True}
+            Dim btns As New StackPanel With {.Orientation = Orientation.Horizontal, .HorizontalAlignment = HorizontalAlignment.Right}
+            Dim ok As New MyButton With {.Text = "确定", .Width = 96, .Height = 34, .Margin = New Thickness(0, 0, 10, 0), .ColorType = MyButton.ColorState.Highlight}
+            Dim cancel As New MyButton With {.Text = "取消", .Width = 96, .Height = 34}
             btns.Children.Add(ok)
             btns.Children.Add(cancel)
+            root.Children.Add(btns)
 
-            Me.SetResourceReference(Window.BackgroundProperty, "ColorBrushDialog")
             Me.Content = root
 
-            Sr.Value = Initial.R
-            Sg.Value = Initial.G
-            Sb.Value = Initial.B
-            AddHandler Sr.ValueChanged, Sub() RefreshPreview()
-            AddHandler Sg.ValueChanged, Sub() RefreshPreview()
-            AddHandler Sb.ValueChanged, Sub() RefreshPreview()
+            AddHandler wheelHost.MouseLeftButtonDown, AddressOf WheelDown
+            AddHandler wheelHost.MouseMove, Sub(s, e)
+                                                If e.LeftButton = MouseButtonState.Pressed Then WheelDown(s, e)
+                                            End Sub
             AddHandler ok.Click,
                 Sub()
-                    ResultColor = Color.FromRgb(CByte(Sr.Value), CByte(Sg.Value), CByte(Sb.Value))
+                    ResultHue = CurHue
+                    ResultSat = CurSat
                     Confirmed = True
                     Me.Close()
                 End Sub
-            RefreshPreview()
+            AddHandler cancel.Click, Sub() Me.Close()
+
+            RefreshAll()
         End Sub
 
-        Private Function MakeRow(label As String, s As Slider, t As TextBlock) As Grid
-            Dim line As New Grid With {.Margin = New Thickness(0, 5, 0, 5)}
-            line.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(44)})
-            line.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(1, GridUnitType.Star)})
-            line.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(52)})
-            Dim lb As New TextBlock With {.Text = label, .VerticalAlignment = VerticalAlignment.Center, .FontWeight = FontWeights.SemiBold}
-            lb.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
-            Grid.SetColumn(lb, 0)
-            line.Children.Add(lb)
-            s.Minimum = 0
-            s.Maximum = 255
-            s.VerticalAlignment = VerticalAlignment.Center
-            Grid.SetColumn(s, 1)
-            line.Children.Add(s)
-            t.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
-            t.TextAlignment = TextAlignment.Right
-            t.VerticalAlignment = VerticalAlignment.Center
-            Grid.SetColumn(t, 2)
-            line.Children.Add(t)
-            Return line
-        End Function
-
-        Private Sub RefreshPreview()
-            If Preview Is Nothing Then Return
-            Dim c As Color = Color.FromRgb(CByte(Sr.Value), CByte(Sg.Value), CByte(Sb.Value))
-            Preview.Background = New SolidColorBrush(c)
-            Lr.Text = CInt(Sr.Value).ToString()
-            Lg.Text = CInt(Sg.Value).ToString()
-            Lb.Text = CInt(Sb.Value).ToString()
-            HexText.Text = String.Format("#{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B)
-        End Sub
-
-        ''' <summary>RGB → HSL（H 0-359，S/L 0-100）。</summary>
-        Public Shared Function RgbToHsl(c As Color) As HslResult
-            Dim r As Double = c.R / 255.0
-            Dim g As Double = c.G / 255.0
-            Dim b As Double = c.B / 255.0
-            Dim max As Double = Math.Max(r, Math.Max(g, b))
-            Dim min As Double = Math.Min(r, Math.Min(g, b))
-            Dim l As Double = (max + min) / 2.0
-            Dim h As Double = 0
-            Dim s As Double = 0
-            If Math.Abs(max - min) > 0.00001 Then
-                Dim d As Double = max - min
-                s = If(l > 0.5, d / (2.0 - max - min), d / (max + min))
-                If max = r Then
-                    h = (g - b) / d + If(g < b, 6.0, 0.0)
-                ElseIf max = g Then
-                    h = (b - r) / d + 2.0
-                Else
-                    h = (r - g) / d + 4.0
-                End If
-                h /= 6.0
+        Private Shared Function HsvToRgb(h As Integer, s As Double, v As Double) As Color
+            Dim c As Double = v * s
+            Dim hh As Double = (h Mod 360) / 60.0
+            Dim x As Double = c * (1 - Math.Abs(hh Mod 2 - 1))
+            Dim r As Double = 0, g As Double = 0, b As Double = 0
+            If hh < 1 Then
+                r = c : g = x
+            ElseIf hh < 2 Then
+                r = x : g = c
+            ElseIf hh < 3 Then
+                g = c : b = x
+            ElseIf hh < 4 Then
+                g = x : b = c
+            ElseIf hh < 5 Then
+                r = x : b = c
+            Else
+                r = c : b = x
             End If
-            Return New HslResult With {
-                .H = CInt(Math.Round(h * 359)) Mod 360,
-                .S = CInt(Math.Round(s * 100)),
-                .L = CInt(Math.Round(l * 100))}
+            Dim m As Double = v - c
+            Return Color.FromRgb(CByte((r + m) * 255), CByte((g + m) * 255), CByte((b + m) * 255))
         End Function
 
-        Public Structure HslResult
-            Public H As Integer
-            Public S As Integer
-            Public L As Integer
-        End Structure
+        ''' <summary>用 72 个扇形拼出色相环，再叠一层径向白雾表示饱和度。</summary>
+        Private Sub BuildWheel()
+            Dim c As Point = New Point(WheelSize / 2, WheelSize / 2)
+            Const slices As Integer = 72
+            For i = 0 To slices - 1
+                Dim a1 As Double = (i * 360.0 / slices - 90) * Math.PI / 180
+                Dim a2 As Double = ((i + 1) * 360.0 / slices - 90) * Math.PI / 180
+                Dim p1 As Point = New Point(c.X + WheelRadius * Math.Cos(a1), c.Y + WheelRadius * Math.Sin(a1))
+                Dim p2 As Point = New Point(c.X + WheelRadius * Math.Cos(a2), c.Y + WheelRadius * Math.Sin(a2))
+                Dim fig As New PathFigure With {.StartPoint = c, .IsClosed = True, .IsFilled = True}
+                fig.Segments.Add(New LineSegment(p1, True))
+                fig.Segments.Add(New ArcSegment(p2, New Size(WheelRadius, WheelRadius), 0, False, SweepDirection.Counterclockwise, True))
+                Dim geo As New PathGeometry()
+                geo.Figures.Add(fig)
+                Dim path As New Path With {.Data = geo, .Fill = New SolidColorBrush(HsvToRgb(CInt(i * 360 / slices), 1, 1)), .IsHitTestVisible = False}
+                HueCanvas.Children.Add(path)
+            Next
+            Dim fog As New Ellipse With {.Width = WheelRadius * 2, .Height = WheelRadius * 2, .IsHitTestVisible = False}
+            Dim brush As New RadialGradientBrush()
+            brush.GradientStops.Add(New GradientStop(Color.FromArgb(255, 255, 255, 255), 0))
+            brush.GradientStops.Add(New GradientStop(Color.FromArgb(90, 255, 255, 255), 0.55))
+            brush.GradientStops.Add(New GradientStop(Color.FromArgb(0, 255, 255, 255), 1))
+            fog.Fill = brush
+            Canvas.SetLeft(fog, WheelSize / 2 - WheelRadius)
+            Canvas.SetTop(fog, WheelSize / 2 - WheelRadius)
+            HueCanvas.Children.Add(fog)
+        End Sub
+
+        Private Sub WheelDown(sender As Object, e As MouseButtonEventArgs)
+            Dim pos As Point = e.GetPosition(HueCanvas)
+            Dim dx As Double = pos.X - WheelSize / 2
+            Dim dy As Double = pos.Y - WheelSize / 2
+            Dim dist As Double = Math.Sqrt(dx * dx + dy * dy)
+            If dist < 6 Then dist = 6
+            Dim ang As Double = Math.Atan2(dy, dx) * 180 / Math.PI + 90
+            If ang < 0 Then ang += 360
+            CurHue = CInt(Math.Round(ang)) Mod 360
+            CurSat = CInt(Math.Round(Math.Min(100, dist / WheelRadius * 100)))
+            RefreshAll()
+            e.Handled = True
+        End Sub
+
+        Private Sub RefreshAll()
+            Dim themeColor As Color = CType(New MyColor().FromHSL2(CurHue, CurSat, 55), Color)
+            Preview.Background = New SolidColorBrush(themeColor)
+            HexText.Text = String.Format("色相 {0}° · 鲜艳度 {1}%    #{2:X2}{3:X2}{4:X2}", CurHue, CurSat, themeColor.R, themeColor.G, themeColor.B)
+            Dim ang As Double = (CurHue - 90) * Math.PI / 180
+            Dim r As Double = WheelRadius * CurSat / 100.0
+            Canvas.SetLeft(Marker, WheelSize / 2 + r * Math.Cos(ang) - Marker.Width / 2)
+            Canvas.SetTop(Marker, WheelSize / 2 + r * Math.Sin(ang) - Marker.Height / 2)
+        End Sub
     End Class
 End Namespace

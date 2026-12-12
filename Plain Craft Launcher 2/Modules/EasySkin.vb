@@ -76,16 +76,11 @@ Public Module EasySkin
         End Try
         If h < 0 Then h = 210
         If sat < 0 Then sat = 85
-        Dim initial As Color = CType(New MyColor().FromHSL2(h, sat, 55), Color)
-        Dim w As New Windows.EasyColorWindow(initial)
+        Dim w As New Windows.EasyColorWindow(h, sat)
         If FrmMain IsNot Nothing Then w.Owner = FrmMain
         w.ShowDialog()
         If Not w.Confirmed Then Return
-        Dim hsl = Windows.EasyColorWindow.RgbToHsl(w.ResultColor)
-        Dim satOut As Integer = hsl.S
-        If satOut < 20 Then satOut = 20
-        If satOut > 95 Then satOut = 95
-        SetThemeColor(hsl.H, satOut)
+        SetThemeColor(w.ResultHue, Math.Max(10, Math.Min(100, w.ResultSat)))
     End Sub
 
     Public Sub SetThemeColor(Hue As Integer, Sat As Integer)
