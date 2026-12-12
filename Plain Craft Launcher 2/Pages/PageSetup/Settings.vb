@@ -140,6 +140,7 @@ Public Class Settings
         New Setting("EasyUiStyle", 0, OnChanged:=AddressOf EasySkin.OnStyleChanged),
         New Setting("EasyThemeHue", -1, OnChanged:=AddressOf EasySkin.OnThemeColorChanged),
         New Setting("EasyThemeSat", -1),
+        New Setting("EasyThemeLight", 0),
         New Setting("EasyDarkMode", False, OnChanged:=AddressOf EasySkin.OnDarkChanged),
         New Setting("EasyWallpaperMode", 0),
         New Setting("EasyStudioHotkey", "Ctrl+Alt+K"),

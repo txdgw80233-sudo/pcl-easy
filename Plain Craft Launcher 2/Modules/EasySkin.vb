@@ -35,6 +35,10 @@ Public Module EasySkin
     ''' </summary>
     Public Sub OnDarkChanged()
         Try
+            ColorLightAdjust += Settings.Get(Of Integer)("EasyThemeLight")
+        Catch
+        End Try
+        Try
             DarkNow = Settings.Get(Of Boolean)("EasyDarkMode")
         Catch
         End Try
@@ -80,12 +84,13 @@ Public Module EasySkin
         If FrmMain IsNot Nothing Then w.Owner = FrmMain
         w.ShowDialog()
         If Not w.Confirmed Then Return
-        SetThemeColor(w.ResultHue, Math.Max(10, Math.Min(100, w.ResultSat)))
+        SetThemeColor(w.ResultHue, Math.Max(10, Math.Min(90, w.ResultSat)), 10)
     End Sub
 
-    Public Sub SetThemeColor(Hue As Integer, Sat As Integer)
+    Public Sub SetThemeColor(Hue As Integer, Sat As Integer, Optional LightBoost As Integer = 0)
         Settings.Set("EasyThemeHue", Hue)
         Settings.Set("EasyThemeSat", Sat)
+        Settings.Set("EasyThemeLight", LightBoost)
         Apply(StyleNow)
     End Sub
 

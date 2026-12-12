@@ -156,7 +156,7 @@ Namespace Windows
         End Sub
 
         Private Sub RefreshAll()
-            Dim themeColor As Color = CType(New MyColor().FromHSL2(CurHue, CurSat, 55), Color)
+            Dim themeColor As Color = CType(New MyColor().FromHSL2(CurHue, CurSat, 60), Color)
             Preview.Background = New SolidColorBrush(themeColor)
             HexText.Text = String.Format("色相 {0}° · 鲜艳度 {1}%    #{2:X2}{3:X2}{4:X2}", CurHue, CurSat, themeColor.R, themeColor.G, themeColor.B)
             Dim ang As Double = (CurHue - 90) * Math.PI / 180
