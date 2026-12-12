@@ -163,6 +163,13 @@ Public Module EasySkin
                 ApplyLightSurface()
             End If
             RefreshCards(FrmMain)
+            '子窗口（版本设置、AI、联机等）如果是在深色时打开的，也要跟着换肤
+            Try
+                For Each W As System.Windows.Window In Application.Current.Windows
+                    If W IsNot FrmMain Then RefreshCards(W)
+                Next
+            Catch
+            End Try
         Catch ex As Exception
             Logger.Warn(ex, "应用界面风格失败")
         End Try
