@@ -140,7 +140,7 @@ Namespace Windows
             HueCanvas.Children.Add(fog)
         End Sub
 
-        Private Sub WheelDown(sender As Object, e As MouseButtonEventArgs)
+        Private Sub WheelDown(sender As Object, e As MouseEventArgs)
             Dim pos As Point = e.GetPosition(HueCanvas)
             Dim dx As Double = pos.X - WheelSize / 2
             Dim dy As Double = pos.Y - WheelSize / 2
