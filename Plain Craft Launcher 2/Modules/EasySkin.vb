@@ -65,6 +65,29 @@ Public Module EasySkin
     ''' <summary>
     ''' 设置主题色（Hue/Sat）。传 -1 表示恢复该界面风格的默认配色。
     ''' </summary>
+    ''' <summary>打开自定义取色窗：RGB 滑条，确定后换算成 HSL 应用到主题色。</summary>
+    Public Sub PickCustomColor()
+        Dim h As Integer = 210
+        Dim sat As Integer = 85
+        Try
+            h = Settings.Get(Of Integer)("EasyThemeHue")
+            sat = Settings.Get(Of Integer)("EasyThemeSat")
+        Catch
+        End Try
+        If h < 0 Then h = 210
+        If sat < 0 Then sat = 85
+        Dim initial As Color = CType(New MyColor().FromHSL2(h, sat, 55), Color)
+        Dim w As New Windows.EasyColorWindow(initial)
+        If FrmMain IsNot Nothing Then w.Owner = FrmMain
+        w.ShowDialog()
+        If Not w.Confirmed Then Return
+        Dim hsl = Windows.EasyColorWindow.RgbToHsl(w.ResultColor)
+        Dim satOut As Integer = hsl.S
+        If satOut < 20 Then satOut = 20
+        If satOut > 95 Then satOut = 95
+        SetThemeColor(hsl.H, satOut)
+    End Sub
+
     Public Sub SetThemeColor(Hue As Integer, Sat As Integer)
         Settings.Set("EasyThemeHue", Hue)
         Settings.Set("EasyThemeSat", Sat)

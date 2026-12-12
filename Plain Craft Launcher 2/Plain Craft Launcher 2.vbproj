@@ -287,6 +287,7 @@
       <DependentUpon>PageDownloadMod.xaml</DependentUpon>
     </Compile>
     <Compile Include="Windows\AiChat.vb" />
+    <Compile Include="Windows\EasyColorWindow.vb" />
     <Compile Include="Windows\AiSettings.vb" />
     <Compile Include="Windows\EasyTour.vb" />
     <Compile Include="Windows\HelpWindow.vb" />

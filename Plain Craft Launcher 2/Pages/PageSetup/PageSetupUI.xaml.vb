@@ -612,6 +612,41 @@ Refresh:
             PanThemeSwatches.Children.Add(Ring)
             Swatches.Add(New ThemeSwatch With {.Hue = Hue, .Sat = Sat, .Ring = Ring})
         Next
+        '当前颜色不是预设时，追加一个「自定义」色块
+        Dim HueCur As Integer = -1
+        Dim SatCur As Integer = -1
+        Try
+            HueCur = Settings.Get(Of Integer)("EasyThemeHue")
+            SatCur = Settings.Get(Of Integer)("EasyThemeSat")
+        Catch
+        End Try
+        Dim IsPreset As Boolean = False
+        For Each P In Presets
+            If P(0) = HueCur AndAlso P(1) = SatCur Then IsPreset = True
+        Next
+        If HueCur >= 0 AndAlso SatCur >= 0 AndAlso Not IsPreset Then
+            Dim InnerC As New Border With {.Width = 22, .Height = 22, .CornerRadius = New CornerRadius(11),
+                .Background = New SolidColorBrush(CType(New MyColor().FromHSL2(HueCur, SatCur, 55), Color)),
+                .IsHitTestVisible = False}
+            Dim RingC As New Border With {.Width = 30, .Height = 30, .CornerRadius = New CornerRadius(15),
+                .BorderThickness = New Thickness(2), .BorderBrush = Brushes.Transparent,
+                .Background = Brushes.Transparent, .Margin = New Thickness(0, 0, 8, 0),
+                .Cursor = Cursors.Hand, .ToolTip = "自定义颜色", .Child = InnerC}
+            AddHandler RingC.MouseLeftButtonUp,
+                Sub(s2 As Object, e2 As System.Windows.Input.MouseButtonEventArgs)
+                    EasySkin.PickCustomColor()
+                    BuildThemeSwatches()
+                End Sub
+            PanThemeSwatches.Children.Add(RingC)
+            Swatches.Add(New ThemeSwatch With {.Hue = HueCur, .Sat = SatCur, .Ring = RingC})
+        End If
+        Dim BtnCustomColor As New MyButton With {.Text = "自定义…", .Height = 30, .Padding = New Thickness(12, 0, 12, 0), .Margin = New Thickness(10, 0, 0, 0)}
+        AddHandler BtnCustomColor.Click,
+            Sub(s2 As Object, e2 As System.Windows.Input.MouseButtonEventArgs)
+                EasySkin.PickCustomColor()
+                BuildThemeSwatches()
+            End Sub
+        PanThemeSwatches.Children.Add(BtnCustomColor)
         Dim BtnReset As New MyButton With {.Text = "默认配色", .Height = 30, .Padding = New Thickness(12, 0, 12, 0), .Margin = New Thickness(10, 0, 0, 0)}
         AddHandler BtnReset.Click,
             Sub(s2 As Object, e2 As System.Windows.Input.MouseButtonEventArgs)
