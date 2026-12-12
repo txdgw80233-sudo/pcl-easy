@@ -236,7 +236,7 @@ Public Module EasySkin
         Tint("ColorBrushGray8", Color.FromRgb(&H3A, &H3A, &H43))
         Tint("ColorBrushHalfWhite", Color.FromArgb(&H22, 255, 255, 255))
         Tint("ColorBrushSemiWhite", Color.FromArgb(&H38, 255, 255, 255))
-        Tint("ColorBrushBackgroundTransparentSidebar", Color.FromArgb(&H14, 255, 255, 255))
+        Tint("ColorBrushBackgroundTransparentSidebar", Color.FromArgb(&HB8, &H16, &H16, &H1B))
         Tint("ColorBrushDialog", Color.FromRgb(&H2E, &H2E, &H35))
         Logger.Info("ApplyDark pan")
         Try
