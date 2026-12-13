@@ -160,9 +160,11 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
                             <ColumnDefinition />
+                            <ColumnDefinition Width="52" />
                         </Grid.ColumnDefinitions>
                         <TextBlock VerticalAlignment="Center" Text="页面透明度" Margin="0,0,25,0" />
-                        <local:MySlider Grid.Column="1" local:SettingService.Key="EasyWallpaperOpacity" MaxValue="100" ValueByKey="1" VerticalAlignment="Center" />
+                        <local:MySlider Grid.Column="1" x:Name="SliderWallpaperOpacity" local:SettingService.Key="EasyWallpaperOpacity" MaxValue="100" ValueByKey="1" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" x:Name="LabWallpaperOpacity" Text="55%" VerticalAlignment="Center" TextAlignment="Right" Foreground="{DynamicResource ColorBrush2}" />
                     </Grid>
                     <TextBlock x:Name="LabWallpaperHint" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" Text="跟随系统桌面：直接把桌面壁纸铺在窗口里。&#10;Wallpaper Engine：自动找创意工坊里最新的视频壁纸并循环播放（Wallpaper Engine 需要保持运行才行）。" />
                 </StackPanel>

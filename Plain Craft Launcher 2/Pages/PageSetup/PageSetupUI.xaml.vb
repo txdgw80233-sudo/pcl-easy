@@ -6,6 +6,10 @@
         ThemeCheckAll(True)
         BuildThemeSwatches()
         SyncWallpaperRadios()
+        If SliderWallpaperOpacity IsNot Nothing Then
+            AddHandler SliderWallpaperOpacity.Change, AddressOf WallpaperOpacity_Change
+            RefreshWallpaperOpacityLabel()
+        End If
         AniControlEnabled += 1
         Refresh() '#4826
         AniControlEnabled -= 1
@@ -712,6 +716,19 @@ Refresh:
         If SkinUiUpdating Then Return
         EasySkin.SetThemeColor(SliderThemeHue.Value, SliderThemeSat.Value)
         UpdateThemeSwatchSelection()
+    End Sub
+
+
+    Private Sub WallpaperOpacity_Change(sender As Object, user As Boolean)
+        RefreshWallpaperOpacityLabel()
+    End Sub
+
+    Private Sub RefreshWallpaperOpacityLabel()
+        If LabWallpaperOpacity Is Nothing Then Return
+        Try
+            LabWallpaperOpacity.Text = Settings.Get(Of Integer)("EasyWallpaperOpacity").ToString() & "%"
+        Catch
+        End Try
     End Sub
 
 End Class
