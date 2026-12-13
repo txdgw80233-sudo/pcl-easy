@@ -71,17 +71,26 @@
         If EasyWallpaper.LastHint <> "" Then Hint(EasyWallpaper.LastHint)
     End Sub
     Private Sub BtnWallpaperPick_Click(sender As Object, e As EventArgs) Handles BtnWallpaperPick.Click
-        Dim dialog As New Microsoft.Win32.OpenFileDialog With {
-            .Title = "选一个视频壁纸",
-            .Filter = "视频文件|*.mp4;*.webm;*.wmv;*.avi;*.mkv|所有文件|*.*"
-        }
-        If dialog.ShowDialog() = True Then
-            Settings.Set("EasyWallpaperFile", dialog.FileName)
-            RadioWallpaper3.Checked = True
+        Try
+            Dim w As New Windows.EasyVideoPickWindow()
+            If FrmMain IsNot Nothing Then w.Owner = FrmMain
+            w.ShowDialog()
+            If Not w.Confirmed OrElse String.IsNullOrWhiteSpace(w.SelectedVideo) Then Return
+            Settings.Set("EasyWallpaperFile", w.SelectedVideo)
+            Settings.Set("EasyWallpaperMode", EasyWallpaper.ModeFile)
+            SkinUiUpdating = True
+            Try
+                RadioWallpaper3.Checked = True
+            Finally
+                SkinUiUpdating = False
+            End Try
             UpdateWallpaperUi()
             EasyWallpaper.Refresh()
-            If EasyWallpaper.LastHint <> "" Then Hint(EasyWallpaper.LastHint) Else Hint("壁纸已切换为：" & Path.GetFileName(dialog.FileName))
-        End If
+            Hint("壁纸已切换为：" & Path.GetFileName(w.SelectedVideo))
+        Catch ex As Exception
+            Logger.Error(ex, "选择视频壁纸失败")
+            Hint("选择视频壁纸失败：" & ex.Message)
+        End Try
     End Sub
     Private Sub BtnWallpaperRefresh_Click(sender As Object, e As EventArgs) Handles BtnWallpaperRefresh.Click
         EasyWallpaper.Refresh()
@@ -104,7 +113,7 @@
     End Sub
     Private Sub UpdateWallpaperUi()
         If BtnWallpaperPick Is Nothing Then Return
-        BtnWallpaperPick.Visibility = If(RadioWallpaper3.Checked = True, Visibility.Visible, Visibility.Collapsed)
+        BtnWallpaperPick.Visibility = If(RadioWallpaper2.Checked OrElse RadioWallpaper3.Checked, Visibility.Visible, Visibility.Collapsed)
         Dim ModeNow As Integer = EasyWallpaper.IsOn()
         If ModeNow <= 0 Then
             LabWallpaperHint.Text = "跟随系统桌面：直接把桌面壁纸铺在窗口里。" & vbCrLf & "Wallpaper Engine：自动找创意工坊里最新的视频壁纸并循环播放。"

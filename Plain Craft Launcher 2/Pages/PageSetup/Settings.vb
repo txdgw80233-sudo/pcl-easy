@@ -155,7 +155,7 @@ Public Class Settings
         New Setting("EasyLinkPort", 25565),
         New Setting("EasyLinkAutoStop", True),
         New Setting("EasyWallpaperFile", ""),
-        New Setting("EasyWallpaperOpacity", 55),
+        New Setting("EasyWallpaperOpacity", 55, OnChanged:=AddressOf EasyWallpaper.OnOpacityChanged),
         New Setting("UiLauncherThemeHide", "0|1|2|3|4", Source:=Sources.Registry, Encrypted:=True),
         New Setting("UiLauncherThemeHide2", "0|1|2|3|4", Source:=Sources.Registry, Encrypted:=True),
         New Setting("UiLauncherLogo", True),

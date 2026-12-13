@@ -86,6 +86,76 @@ Public Module EasyWallpaper
         Return best
     End Function
 
+    Public Class WeVideoItem
+        Public Title As String
+        Public VideoPath As String
+        Public PreviewPath As String
+    End Class
+
+    ' 列出本机 Wallpaper Engine（创意工坊 431960）里所有可播放的视频壁纸，按修改时间倒序
+    Public Function ListWeVideos() As List(Of WeVideoItem)
+        Dim result As New List(Of WeVideoItem)()
+        Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        Dim roots As New List(Of String)
+        Dim env As String = Environment.GetEnvironmentVariable("PCL_WE_ROOT")
+        If Not String.IsNullOrWhiteSpace(env) Then roots.Add(env)
+        Try
+            Dim steam As Object = Microsoft.Win32.Registry.GetValue("HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", Nothing)
+            If steam IsNot Nothing Then roots.Add(Path.Combine(steam.ToString(), "steamapps\workshop\content\431960"))
+        Catch
+        End Try
+        For Each drive In {"C", "D", "E", "F"}
+            roots.Add(drive & ":\SteamLibrary\steamapps\workshop\content\431960")
+            roots.Add(drive & ":\Steam\steamapps\workshop\content\431960")
+            roots.Add(drive & ":\Program Files (x86)\Steam\steamapps\workshop\content\431960")
+        Next
+        For Each wpRoot As String In roots
+            If Not System.IO.Directory.Exists(wpRoot) Then Continue For
+            For Each wpDir As String In System.IO.Directory.GetDirectories(wpRoot)
+                Try
+                    Dim pj As String = Path.Combine(wpDir, "project.json")
+                    If Not File.Exists(pj) Then Continue For
+                    Dim jo As JObject = JObject.Parse(File.ReadAllText(pj))
+                    If jo("type")?.ToString() <> "video" Then Continue For
+                    Dim rel As String = If(jo("file")?.ToString(), "")
+                    If String.IsNullOrWhiteSpace(rel) Then Continue For
+                    Dim full As String = Path.Combine(wpDir, rel.Replace("/"c, "\"c))
+                    If Not File.Exists(full) Then Continue For
+                    If Not seen.Add(full) Then Continue For
+                    Dim item As New WeVideoItem With {.Title = If(jo("title")?.ToString(), Path.GetFileName(wpDir)), .VideoPath = full}
+                    Dim pv As String = If(jo("preview")?.ToString(), "")
+                    If Not String.IsNullOrWhiteSpace(pv) Then
+                        Dim pvFull As String = Path.Combine(wpDir, pv.Replace("/"c, "\"c))
+                        If File.Exists(pvFull) Then item.PreviewPath = pvFull
+                    End If
+                    If String.IsNullOrWhiteSpace(item.PreviewPath) Then
+                        For Each ext In {"preview.jpg", "preview.png", "preview.gif"}
+                            Dim pv2 As String = Path.Combine(wpDir, ext)
+                            If File.Exists(pv2) Then item.PreviewPath = pv2 : Exit For
+                        Next
+                    End If
+                    result.Add(item)
+                Catch
+                End Try
+            Next
+        Next
+        result.Sort(Function(a, b) File.GetLastWriteTime(b.VideoPath).CompareTo(File.GetLastWriteTime(a.VideoPath)))
+        Return result
+    End Function
+
+    ' 只调视频层的透明度，不重载视频
+    Public Sub ApplyOpacity()
+        If FrmMain Is Nothing OrElse FrmMain.MediaEasyWall Is Nothing Then Return
+        Try
+            FrmMain.MediaEasyWall.Opacity = Math.Max(0.2, Math.Min(1, Settings.Get(Of Integer)("EasyWallpaperOpacity") / 100.0))
+        Catch
+        End Try
+    End Sub
+
+    Public Sub OnOpacityChanged(Value As Object)
+        ApplyOpacity()
+    End Sub
+
     Private Function CurrentVideo() As String
         Dim mode As Integer = Settings.Get(Of Integer)("EasyWallpaperMode")
         Select Case mode
