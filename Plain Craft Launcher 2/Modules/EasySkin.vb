@@ -84,7 +84,7 @@ Public Module EasySkin
         If FrmMain IsNot Nothing Then w.Owner = FrmMain
         w.ShowDialog()
         If Not w.Confirmed Then Return
-        SetThemeColor(w.ResultHue, Math.Max(10, Math.Min(90, w.ResultSat)), 10)
+        SetThemeColor(w.ResultHue, Math.Max(10, Math.Min(95, w.ResultSat)), w.ResultLight)
     End Sub
 
     Public Sub SetThemeColor(Hue As Integer, Sat As Integer, Optional LightBoost As Integer = 0)
