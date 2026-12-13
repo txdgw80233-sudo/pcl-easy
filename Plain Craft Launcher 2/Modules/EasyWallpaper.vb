@@ -121,7 +121,11 @@ Public Module EasyWallpaper
                     If String.IsNullOrWhiteSpace(rel) Then Continue For
                     Dim full As String = Path.Combine(wpDir, rel.Replace("/"c, "\"c))
                     If Not File.Exists(full) Then Continue For
-                    If Not seen.Add(full) Then Continue For
+                    Try
+                        If Not seen.Add(Path.GetFileName(full).ToLowerInvariant() & "|" & New FileInfo(full).Length) Then Continue For
+                    Catch
+                        Continue For
+                    End Try
                     Dim item As New WeVideoItem With {.Title = If(jo("title")?.ToString(), Path.GetFileName(wpDir)), .VideoPath = full}
                     Dim pv As String = If(jo("preview")?.ToString(), "")
                     If Not String.IsNullOrWhiteSpace(pv) Then
