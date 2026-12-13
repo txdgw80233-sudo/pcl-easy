@@ -193,8 +193,44 @@ Public Module EasyWallpaper
             r.Fill = New SolidColorBrush(Color.FromArgb(CByte(strength / 3), 255, 255, 255))
         End If
     End Sub
+    Private MediaReady As Boolean = False
+
+    ' 绑定视频事件：打开即播、播完循环、失败给提示
+    Public Sub EnsureMediaReady()
+        If MediaReady Then Return
+        If FrmMain Is Nothing OrElse FrmMain.MediaEasyWall Is Nothing Then Return
+        MediaReady = True
+        Try
+            AddHandler FrmMain.MediaEasyWall.MediaOpened,
+                Sub()
+                    Try
+                        If IsOn() = ModeWe OrElse IsOn() = ModeFile Then FrmMain.MediaEasyWall.Play()
+                    Catch
+                    End Try
+                End Sub
+            AddHandler FrmMain.MediaEasyWall.MediaEnded,
+                Sub()
+                    Try
+                        FrmMain.MediaEasyWall.Position = TimeSpan.Zero
+                        FrmMain.MediaEasyWall.Play()
+                    Catch
+                    End Try
+                End Sub
+            AddHandler FrmMain.MediaEasyWall.MediaFailed,
+                Sub(s, e)
+                    Try
+                        LastHint = "视频播放失败：" & If(e.ErrorException Is Nothing, "无法解码", e.ErrorException.Message)
+                    Catch
+                    End Try
+                End Sub
+        Catch ex As Exception
+            Logger.Warn("绑定壁纸视频事件失败：" & ex.Message)
+        End Try
+    End Sub
+
     Public Sub Apply()
         If FrmMain Is Nothing OrElse FrmMain.PanForm Is Nothing Then Return
+        EnsureMediaReady()
         Try
             Dim mode As Integer = Settings.Get(Of Integer)("EasyWallpaperMode")
             Logger.Info("壁纸应用：mode=" & mode & " dark=" & EasySkin.DarkNow.ToString())
@@ -234,7 +270,7 @@ Public Module EasyWallpaper
                 Logger.Info("壁纸应用：desktop=" & img & " exists=" & File.Exists(img).ToString())
                 LastHint = If(img = "", "没读到桌面壁纸，已退回纯色背景。", "")
                 FrmMain.PanForm.Background = Nothing
-                SetTint(If(EasySkin.DarkNow, &HB4, &H5A))
+                SetTint(If(EasySkin.DarkNow, &H9E, &H38))
                 SetSidebarScrim(True)
                 Logger.Info("壁纸应用：ImgBack vis=" & FrmMain.ImgBack.Visibility.ToString() & " op=" & FrmMain.ImgBack.Opacity.ToString() & " brush=" & If(FrmMain.ImgBack.Background Is Nothing, "null", "set"))
                 Return
@@ -253,9 +289,20 @@ Public Module EasyWallpaper
             media.IsMuted = True
             media.Volume = 0
             media.LoadedBehavior = MediaState.Manual
+            media.Position = TimeSpan.Zero
             media.Play()
+            'Manual 模式下个别机器 Source 刚设好时 Play 会被忽略，下一帧再补一次
+            FrmMain.Dispatcher.BeginInvoke(New Action(
+                Sub()
+                    Try
+                        If Not IsNothing(FrmMain) AndAlso Not IsNothing(FrmMain.MediaEasyWall) AndAlso (IsOn() = ModeWe OrElse IsOn() = ModeFile) Then
+                            FrmMain.MediaEasyWall.Play()
+                        End If
+                    Catch
+                    End Try
+                End Sub))
             FrmMain.PanForm.Background = Nothing
-            SetTint(If(EasySkin.DarkNow, &HBA, &H60))
+            SetTint(If(EasySkin.DarkNow, &H9E, &H38))
             SetSidebarScrim(True)
         Catch ex As Exception
             Logger.Warn("壁纸应用失败：" & ex.Message)
