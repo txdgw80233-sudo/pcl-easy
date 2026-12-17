@@ -1,4 +1,4 @@
-﻿Public Class PageDownloadLeft
+Public Class PageDownloadLeft
     Implements IRefreshable
 
 #Region "页面切换"
@@ -10,17 +10,8 @@
     '新手一键安装页
     Private FrmDownloadEasy As PageEasyInstall
 
-    '隐藏 MC 下载
     Public Sub New()
         InitializeComponent()
-        If RestrictMcDownload Then
-            ItemEasy.Visibility = Visibility.Collapsed
-            ItemInstall.Visibility = Visibility.Collapsed
-            LabResource.Visibility = Visibility.Collapsed
-            PageID = FormMain.PageSubType.DownloadMod
-            ItemMod.Checked = True
-            Return
-        End If
         ItemEasy.Checked = True
     End Sub
 

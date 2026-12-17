@@ -275,7 +275,7 @@ GroupDone:
             Stack.Children.Add(New TextBlock With {.Text = "点条目 = 一键装进当前版本（连前置一起装，已装过的会跳过）；点右侧图标 = 另存为。", .FontSize = 12, .TextWrapping = TextWrapping.Wrap, .Margin = New Thickness(6, 2, 6, 8), .Opacity = 0.65})
         End If
         For Each Version In Versions
-            If Not RestrictMcDownload AndAlso TargetResourceType = ResourceTypes.ModPack Then
+            If HasDeveloperKey AndAlso TargetResourceType = ResourceTypes.ModPack Then
                 Stack.Children.Add(Version.ToListItem(AddressOf Install_Click, AddressOf Save_Click, IsBadDisplay:=HasDuplicates))
             ElseIf TargetResourceType = ResourceTypes.Mod Then
                 Stack.Children.Add(Version.ToListItem(AddressOf InstallMod_Click, AddressOf Save_Click, IsBadDisplay:=HasDuplicates))
@@ -342,7 +342,6 @@ GroupDone:
             '获取版本名
             Dim PackName As String = Project.TranslatedName.Replace(".zip", "").Replace(".rar", "").Replace(".mrpack", "").Replace("\", "＼").Replace("/", "／").Replace("|", "｜").Replace(":", "：").Replace("<", "＜").Replace(">", "＞").Replace("*", "＊").Replace("?", "？").Replace("""", "").Replace("： ", "：")
             Dim Validate As New ValidateFolderName(McFolderSelected & "versions")
-            If Validate.Validate(PackName) <> "" Then PackName = ""
             Dim InstanceName As String = MyMsgBoxInput("输入版本名称", "", PackName, New Collection(Of Validate) From {Validate})
             If String.IsNullOrEmpty(InstanceName) Then Return
 
