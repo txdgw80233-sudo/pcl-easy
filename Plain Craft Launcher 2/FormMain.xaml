@@ -97,6 +97,7 @@
                 </Grid.RowDefinitions>
                 <Canvas x:Name="ImgBack" IsHitTestVisible="False" Grid.Row="1" RenderOptions.BitmapScalingMode="LowQuality"
                         HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                <Image x:Name="ImgEasyWallImage" Grid.Row="1" IsHitTestVisible="False" Visibility="Collapsed" Stretch="UniformToFill" />
                 <MediaElement x:Name="MediaEasyWall" Grid.Row="1" IsHitTestVisible="False" Visibility="Collapsed"
                               LoadedBehavior="Manual" UnloadedBehavior="Manual" Stretch="UniformToFill" Volume="0" Opacity="0.55" />
                 <Rectangle x:Name="RectEasyWallTint" Grid.Row="1" IsHitTestVisible="False" Visibility="Collapsed" />

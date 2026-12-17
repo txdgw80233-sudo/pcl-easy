@@ -13,6 +13,7 @@ Public Module EasyWallpaper
     Public Const ModeDesktop As Integer = 1
     Public Const ModeWe As Integer = 2
     Public Const ModeFile As Integer = 3
+    Public Const ModeImage As Integer = 4
 
     Public WeVideo As String = ""
     Public LastHint As String = ""
@@ -151,7 +152,9 @@ Public Module EasyWallpaper
     Public Sub ApplyOpacity()
         If FrmMain Is Nothing OrElse FrmMain.MediaEasyWall Is Nothing Then Return
         Try
-            FrmMain.MediaEasyWall.Opacity = Math.Max(0.2, Math.Min(1, Settings.Get(Of Integer)("EasyWallpaperOpacity") / 100.0))
+            Dim op As Double = Math.Max(0.2, Math.Min(1, Settings.Get(Of Integer)("EasyWallpaperOpacity") / 100.0))
+            FrmMain.MediaEasyWall.Opacity = op
+            If FrmMain.ImgEasyWallImage IsNot Nothing Then FrmMain.ImgEasyWallImage.Opacity = op
         Catch
         End Try
     End Sub
@@ -193,6 +196,107 @@ Public Module EasyWallpaper
             r.Fill = New SolidColorBrush(Color.FromArgb(CByte(strength / 3), 255, 255, 255))
         End If
     End Sub
+    Private GifTimer As System.Windows.Threading.DispatcherTimer
+    Private GifBmp As System.Drawing.Bitmap
+    Private GifFrameCount As Integer = 0
+    Private GifFrameIndex As Integer = 0
+    Private GifFrameDelays As Integer()
+
+    ' 把 GDI+ 当前帧转成 WPF 位图（格式必须一致：PArgb <-> Pbgra32）
+    Private Function BitmapToSource(bmp As System.Drawing.Bitmap) As BitmapSource
+        Dim rect As New System.Drawing.Rectangle(0, 0, bmp.Width, bmp.Height)
+        Dim data As System.Drawing.Imaging.BitmapData = bmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb)
+        Try
+            Dim stride As Integer = data.Stride
+            Dim buf As Byte() = New Byte(Math.Abs(stride) * bmp.Height - 1) {}
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, buf, 0, buf.Length)
+            Dim src As BitmapSource = BitmapSource.Create(bmp.Width, bmp.Height, 96, 96, PixelFormats.Pbgra32, Nothing, buf, Math.Abs(stride))
+            src.Freeze()
+            Return src
+        Finally
+            bmp.UnlockBits(data)
+        End Try
+    End Function
+
+    ' 释放动图/静态图壁纸资源
+    Public Sub StopImage()
+        Try
+            If GifTimer IsNot Nothing Then GifTimer.Stop() : GifTimer = Nothing
+        Catch
+        End Try
+        Try
+            If GifBmp IsNot Nothing Then GifBmp.Dispose() : GifBmp = Nothing
+        Catch
+        End Try
+        GifFrameCount = 0
+        GifFrameIndex = 0
+        If FrmMain IsNot Nothing AndAlso FrmMain.ImgEasyWallImage IsNot Nothing Then
+            FrmMain.ImgEasyWallImage.Source = Nothing
+            FrmMain.ImgEasyWallImage.Visibility = Visibility.Collapsed
+        End If
+    End Sub
+
+    ' 应用图片壁纸：GIF 动图逐帧播放，其他格式交给 WPF 解码（PNG/JPG/BMP/WebP 等）
+    Private Sub ApplyImage(imgPath As String)
+        Dim ext As String = System.IO.Path.GetExtension(imgPath).ToLowerInvariant()
+        Dim host As Image = FrmMain.ImgEasyWallImage
+        Dim op As Double = Math.Max(0.2, Math.Min(1, Settings.Get(Of Integer)("EasyWallpaperOpacity") / 100.0))
+        host.Opacity = op
+        If ext = ".gif" Then
+            Try
+                Dim bmp As New System.Drawing.Bitmap(imgPath)
+                Dim fd As New System.Drawing.Imaging.FrameDimension(bmp.FrameDimensionsList(0))
+                Dim count As Integer = bmp.GetFrameCount(fd)
+                If count > 1 Then
+                    GifBmp = bmp
+                    GifFrameCount = count
+                    GifFrameIndex = 0
+                    Dim delays As New List(Of Integer)
+                    Try
+                        Dim prop As System.Drawing.Imaging.PropertyItem = bmp.GetPropertyItem(&H5100)
+                        For i As Integer = 0 To count - 1
+                            Dim v As Integer = BitConverter.ToInt32(prop.Value, i * 4) * 10
+                            delays.Add(If(v < 20, 100, v))
+                        Next
+                    Catch
+                        For i As Integer = 0 To count - 1 : delays.Add(100) : Next
+                    End Try
+                    GifFrameDelays = delays.ToArray()
+                    bmp.SelectActiveFrame(fd, 0)
+                    host.Source = BitmapToSource(bmp)
+                    host.Visibility = Visibility.Visible
+                    GifTimer = New System.Windows.Threading.DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(GifFrameDelays(0))}
+                    AddHandler GifTimer.Tick,
+                        Sub()
+                            Try
+                                If GifBmp Is Nothing OrElse IsOn() <> ModeImage Then Return
+                                GifFrameIndex = (GifFrameIndex + 1) Mod GifFrameCount
+                                Dim fdim As New System.Drawing.Imaging.FrameDimension(GifBmp.FrameDimensionsList(0))
+                                GifBmp.SelectActiveFrame(fdim, GifFrameIndex)
+                                FrmMain.ImgEasyWallImage.Source = BitmapToSource(GifBmp)
+                                GifTimer.Interval = TimeSpan.FromMilliseconds(GifFrameDelays(Math.Min(GifFrameIndex, GifFrameDelays.Length - 1)))
+                            Catch
+                            End Try
+                        End Sub
+                    GifTimer.Start()
+                    Return
+                End If
+                bmp.Dispose()
+            Catch ex As Exception
+                Logger.Warn("GIF 壁纸解析失败，改用静态图：" & ex.Message)
+            End Try
+        End If
+        ' 静态图或单帧 GIF
+        Dim bi As New BitmapImage()
+        bi.BeginInit()
+        bi.CacheOption = BitmapCacheOption.OnLoad
+        bi.UriSource = New Uri(imgPath)
+        bi.EndInit()
+        bi.Freeze()
+        host.Source = bi
+        host.Visibility = Visibility.Visible
+    End Sub
+
     Private MediaReady As Boolean = False
 
     ' 绑定视频事件：打开即播、播完循环、失败给提示
@@ -236,6 +340,7 @@ Public Module EasyWallpaper
             Logger.Info("壁纸应用：mode=" & mode & " dark=" & EasySkin.DarkNow.ToString())
             Dim media As MediaElement = FrmMain.MediaEasyWall
             StopMedia()
+            StopImage()
             If mode = ModeOff Then
                 LastHint = ""
                 SetTint(0)
@@ -273,6 +378,21 @@ Public Module EasyWallpaper
                 SetTint(If(EasySkin.DarkNow, &H9E, &H38))
                 SetSidebarScrim(True)
                 Logger.Info("壁纸应用：ImgBack vis=" & FrmMain.ImgBack.Visibility.ToString() & " op=" & FrmMain.ImgBack.Opacity.ToString() & " brush=" & If(FrmMain.ImgBack.Background Is Nothing, "null", "set"))
+                Return
+            End If
+            If mode = ModeImage Then
+                Dim ip As String = Settings.Get(Of String)("EasyWallpaperImage")
+                FrmMain.PanForm.Background = Nothing
+                media.Visibility = Visibility.Collapsed
+                If String.IsNullOrWhiteSpace(ip) OrElse Not File.Exists(ip) Then
+                    LastHint = "还没选择壁纸图片，请在个性化里点「选择图片…」。"
+                    SetTint(0)
+                    Return
+                End If
+                ApplyImage(ip)
+                LastHint = ""
+                SetTint(If(EasySkin.DarkNow, &H9E, &H38))
+                SetSidebarScrim(True)
                 Return
             End If
             Dim video As String = CurrentVideo()

@@ -144,17 +144,20 @@
                             <local:MyRadioBox x:Name="RadioWallpaper0" Text="关" Margin="0,0,18,0" Changed="RadioWallpaper_Changed" />
                             <local:MyRadioBox x:Name="RadioWallpaper1" Text="跟随桌面" Margin="0,0,18,0" Changed="RadioWallpaper_Changed" />
                             <local:MyRadioBox x:Name="RadioWallpaper2" Text="Wallpaper Engine 视频" Margin="0,0,18,0" Changed="RadioWallpaper_Changed" />
-                            <local:MyRadioBox x:Name="RadioWallpaper3" Text="本地视频文件" Changed="RadioWallpaper_Changed" />
+                            <local:MyRadioBox x:Name="RadioWallpaper3" Text="本地视频文件" Margin="0,0,18,0" Changed="RadioWallpaper_Changed" />
+                            <local:MyRadioBox x:Name="RadioWallpaper4" Text="图片/GIF" Changed="RadioWallpaper_Changed" />
                         </StackPanel>
                     </Grid>
                     <Grid Height="35" Margin="0,2,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
                             <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Button" />
                             <ColumnDefinition />
                         </Grid.ColumnDefinitions>
                         <local:MyButton x:Name="BtnWallpaperPick" MinWidth="150" Text="选择壁纸…" Padding="13,0" Margin="0,0,20,0" Visibility="Collapsed" />
-                        <local:MyButton x:Name="BtnWallpaperRefresh" MinWidth="120" Text="重新识别" Padding="13,0" Margin="0,0,20,0" Grid.Column="1" />
+                        <local:MyButton x:Name="BtnWallpaperPickImage" MinWidth="150" Text="选择图片…" Padding="13,0" Margin="0,0,20,0" Grid.Column="1" Visibility="Collapsed" />
+                        <local:MyButton x:Name="BtnWallpaperRefresh" MinWidth="120" Text="重新识别" Padding="13,0" Margin="0,0,20,0" Grid.Column="2" />
                     </Grid>
                     <Grid Height="28" Margin="0,10,0,0">
                         <Grid.ColumnDefinitions>
@@ -166,7 +169,7 @@
                         <local:MySlider Grid.Column="1" x:Name="SliderWallpaperOpacity" local:SettingService.Key="EasyWallpaperOpacity" MaxValue="100" ValueByKey="1" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" x:Name="LabWallpaperOpacity" Text="55%" VerticalAlignment="Center" TextAlignment="Right" Foreground="{DynamicResource ColorBrush2}" />
                     </Grid>
-                    <TextBlock x:Name="LabWallpaperHint" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" Text="跟随系统桌面：直接把桌面壁纸铺在窗口里。&#10;Wallpaper Engine：自动找创意工坊里最新的视频壁纸并循环播放（Wallpaper Engine 需要保持运行才行）。" />
+                    <TextBlock x:Name="LabWallpaperHint" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}" Text="跟随系统桌面：直接把桌面壁纸铺在窗口里。&#10;Wallpaper Engine：自动找创意工坊里最新的视频壁纸并循环播放（Wallpaper Engine 需要保持运行才行）。&#10;自定义图片：支持 PNG / JPG / BMP / GIF 动图 / WebP（APNG、动态 WebP 仅显示第一帧）。" />
                 </StackPanel>
             </local:MyCard>
             <local:MyCard x:Name="CardMusic" Margin="0,0,0,15" Title="背景音乐">

@@ -69,6 +69,7 @@
         If Radio Is RadioWallpaper1 Then ModeNow = 1
         If Radio Is RadioWallpaper2 Then ModeNow = 2
         If Radio Is RadioWallpaper3 Then ModeNow = 3
+        If Radio Is RadioWallpaper4 Then ModeNow = 4
         Settings.Set("EasyWallpaperMode", ModeNow)
         UpdateWallpaperUi()
         EasyWallpaper.Refresh()
@@ -96,6 +97,26 @@
             Hint("选择视频壁纸失败：" & ex.Message)
         End Try
     End Sub
+    Private Sub BtnWallpaperPickImage_Click(sender As Object, e As EventArgs) Handles BtnWallpaperPickImage.Click
+        Try
+            Dim dlg As New Microsoft.Win32.OpenFileDialog With {.Filter = "图片（含 GIF 动图）|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp;*.ico;*.apng;*.tif;*.tiff|所有文件|*.*", .Title = "选择壁纸图片"}
+            If dlg.ShowDialog() <> True Then Return
+            Settings.Set("EasyWallpaperImage", dlg.FileName)
+            Settings.Set("EasyWallpaperMode", EasyWallpaper.ModeImage)
+            SkinUiUpdating = True
+            Try
+                RadioWallpaper4.Checked = True
+            Finally
+                SkinUiUpdating = False
+            End Try
+            UpdateWallpaperUi()
+            EasyWallpaper.Refresh()
+            If EasyWallpaper.LastHint <> "" Then Hint(EasyWallpaper.LastHint) Else Hint("壁纸已切换为：" & Path.GetFileName(dlg.FileName))
+        Catch ex As Exception
+            Logger.Error(ex, "选择壁纸图片失败")
+            Hint("选择壁纸图片失败：" & ex.Message)
+        End Try
+    End Sub
     Private Sub BtnWallpaperRefresh_Click(sender As Object, e As EventArgs) Handles BtnWallpaperRefresh.Click
         EasyWallpaper.Refresh()
         UpdateWallpaperUi()
@@ -110,6 +131,7 @@
             RadioWallpaper1.Checked = m = 1
             RadioWallpaper2.Checked = m = 2
             RadioWallpaper3.Checked = m = 3
+            RadioWallpaper4.Checked = m = 4
         Finally
             SkinUiUpdating = False
         End Try
@@ -118,6 +140,7 @@
     Private Sub UpdateWallpaperUi()
         If BtnWallpaperPick Is Nothing Then Return
         BtnWallpaperPick.Visibility = If(RadioWallpaper2.Checked OrElse RadioWallpaper3.Checked, Visibility.Visible, Visibility.Collapsed)
+        If BtnWallpaperPickImage IsNot Nothing Then BtnWallpaperPickImage.Visibility = If(RadioWallpaper4.Checked, Visibility.Visible, Visibility.Collapsed)
         Dim ModeNow As Integer = EasyWallpaper.IsOn()
         If ModeNow <= 0 Then
             LabWallpaperHint.Text = "跟随系统桌面：直接把桌面壁纸铺在窗口里。" & vbCrLf & "Wallpaper Engine：自动找创意工坊里最新的视频壁纸并循环播放。"
@@ -127,6 +150,9 @@
         ElseIf RadioWallpaper3.Checked = True Then
             Dim f As String = Settings.Get(Of String)("EasyWallpaperFile")
             LabWallpaperHint.Text = If(String.IsNullOrWhiteSpace(f), "还没选视频文件。", "当前文件：" & f)
+        ElseIf ModeNow = EasyWallpaper.ModeImage Then
+            Dim ip As String = Settings.Get(Of String)("EasyWallpaperImage")
+            LabWallpaperHint.Text = If(String.IsNullOrWhiteSpace(ip), "还没选壁纸图片。", "当前图片：" & ip)
         Else
             LabWallpaperHint.Text = "当前：跟随系统桌面壁纸。"
         End If
